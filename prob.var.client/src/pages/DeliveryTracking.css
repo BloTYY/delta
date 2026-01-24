@@ -1,0 +1,81 @@
+.delivery-tracking {
+  padding: 2rem 0;
+}
+
+.info-card {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.empty-icon {
+  font-size: 5rem;
+  margin-bottom: 1rem;
+}
+
+.tracking-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.info-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.map-link {
+  margin-top: 1rem;
+}
+
+.btn-map {
+  display: inline-block;
+  background: #667eea;
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border-radius: 5px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.btn-map:hover {
+  background: #5568d3;
+}
+
+.events-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.event-item {
+  padding: 1rem;
+  border-left: 3px solid #667eea;
+  background: #f5f5f5;
+}
+
+.event-date {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.event-description {
+  margin-bottom: 0.25rem;
+}
+
+.event-location {
+  color: #666;
+  font-size: 0.9rem;
+}
+
