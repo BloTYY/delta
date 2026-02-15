@@ -14,26 +14,22 @@ export default function Layout() {
   return (
     <div className="layout">
       <header className="header">
-        <div className="container">
-          <Link to="/" className="logo">
-            <h1>🐟 Дельта</h1>
-          </Link>
+        <div className="header-inner">
+          <Link to="/" className="logo">Дельта</Link>
           <nav className="nav">
             <Link to="/catalog">Каталог</Link>
             <Link to="/promotions">Акции</Link>
-            <Link to="/gallery">Галерея вкуса</Link>
-            <Link to="/about">О компании</Link>
+            <Link to="/gallery">Галерея</Link>
+            <Link to="/about">О нас</Link>
             <Link to="/blog">Блог</Link>
             {user ? (
               <>
-                <Link to="/profile">Личный кабинет</Link>
+                <Link to="/profile">Профиль</Link>
                 <Link to="/orders">Заказы</Link>
-                <Link to="/gamification">Рыбный квест</Link>
+                <Link to="/gamification">Квест</Link>
                 <Link to="/cart">Корзина</Link>
-                {user.email === 'admin@delta.ru' && (
-                  <Link to="/admin">Админ-панель</Link>
-                )}
-                <button onClick={handleLogout} className="btn-logout">Выйти</button>
+                {user.email === 'admin@delta.ru' && <Link to="/admin">Админ</Link>}
+                <button type="button" onClick={handleLogout} className="btn-logout">Выйти</button>
               </>
             ) : (
               <>
@@ -48,9 +44,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="footer">
-        <div className="container">
-          <p>&copy; 2024 Дельта - Рыбный магазин. Все права защищены.</p>
-        </div>
+        <p>&copy; 2024 Дельта</p>
       </footer>
     </div>
   );

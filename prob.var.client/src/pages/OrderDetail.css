@@ -2,17 +2,12 @@
   padding: 2rem 0;
 }
 
-.info-card {
+.order-detail .info-card {
   text-align: center;
-  padding: 4rem 2rem;
-  background: white;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.empty-icon {
-  font-size: 5rem;
-  margin-bottom: 1rem;
+  padding: 3rem 2rem;
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 
 .order-info-section {
@@ -22,11 +17,11 @@
   margin-bottom: 2rem;
 }
 
-.info-card {
-  background: white;
+.order-info-section .info-card {
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 
 .info-card h2 {
@@ -37,26 +32,11 @@
   margin-bottom: 0.5rem;
 }
 
-.btn-track {
-  display: inline-block;
-  margin-top: 1rem;
-  background: #667eea;
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border-radius: 5px;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.btn-track:hover {
-  background: #5568d3;
-}
-
 .order-items {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 
 .order-items h2 {
@@ -67,7 +47,7 @@
   display: flex;
   justify-content: space-between;
   padding: 1rem 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .order-item:last-child {
@@ -89,8 +69,9 @@
 .order-total {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 2px solid #333;
+  border-top: 2px solid var(--border-color);
   text-align: right;
-  font-size: 1.2rem;
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 

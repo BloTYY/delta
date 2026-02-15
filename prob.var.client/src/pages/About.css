@@ -8,11 +8,12 @@
   gap: 2rem;
 }
 
-.info-card {
-  background: white;
+.about .info-card {
+  background: var(--bg-primary);
   padding: 2rem;
   border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
 }
 
 .info-card h2 {
@@ -83,9 +84,10 @@
 .team-member {
   text-align: center;
   padding: 1.5rem;
-  background: white;
+  background: var(--bg-primary);
   border-radius: 10px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
 }
 
 .member-avatar {
@@ -103,21 +105,6 @@
   margin: 0;
 }
 
-.info-card .btn-primary {
-  display: inline-block;
+.about .info-card .btn-primary {
   margin-top: 1rem;
-  background: var(--gradient-primary);
-  color: white;
-  padding: 0.875rem 2rem;
-  border-radius: var(--radius-lg);
-  text-decoration: none;
-  font-weight: 700;
-  transition: all 0.3s ease;
-  box-shadow: var(--shadow-md);
-}
-
-.info-card .btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-  filter: brightness(1.05);
 }

@@ -1,10 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
-import { useEffect } from 'react';
 import './DeliveryTracking.css';
-
-// Простая карта без react-leaflet (можно заменить на интеграцию с Яндекс.Картами или Google Maps)
 
 export default function DeliveryTracking() {
   const { orderId } = useParams();
@@ -33,13 +30,6 @@ export default function DeliveryTracking() {
 
   const hasLocation = tracking.currentLatitude && tracking.currentLongitude;
 
-  useEffect(() => {
-    if (hasLocation) {
-      // Можно интегрировать Яндекс.Карты или Google Maps
-      // Для демо используем простую ссылку
-    }
-  }, [hasLocation]);
-
   return (
     <div className="delivery-tracking">
       <div className="container">
@@ -60,7 +50,7 @@ export default function DeliveryTracking() {
                   href={`https://yandex.ru/maps/?pt=${tracking.currentLongitude},${tracking.currentLatitude}&z=10`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-map"
+                  className="btn-primary"
                 >
                   Открыть на карте
                 </a>

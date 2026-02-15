@@ -1,7 +1,6 @@
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/axios';
-import { Link } from 'react-router-dom';
 import './OrderDetail.css';
 
 export default function OrderDetail() {
@@ -51,7 +50,7 @@ export default function OrderDetail() {
             <p>{order.deliveryAddress}</p>
             <p>{order.deliveryCity}, {order.deliveryPostalCode}</p>
             {order.trackingNumber && (
-              <Link to={`/tracking/${order.id}`} className="btn-track">
+              <Link to={`/tracking/${order.id}`} className="btn-primary">
                 Отследить доставку
               </Link>
             )}

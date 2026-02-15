@@ -2,17 +2,9 @@
   padding: 2rem 0;
 }
 
-.info-card {
+.checkout .info-card {
   text-align: center;
-  padding: 4rem 2rem;
-  background: white;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.empty-icon {
-  font-size: 5rem;
-  margin-bottom: 1rem;
+  padding: 3rem 2rem;
 }
 
 .checkout-content {
@@ -22,52 +14,33 @@
 }
 
 .checkout-form {
-  background: white;
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
 }
 
 .checkout-form h2 {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .checkout-form input {
   width: 100%;
-  padding: 0.75rem;
   margin-bottom: 1rem;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  font-size: 1rem;
 }
 
-.btn-submit {
+.checkout-form .btn-submit {
   width: 100%;
-  background: #667eea;
-  color: white;
-  border: none;
-  padding: 1rem;
-  border-radius: 5px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
+  padding: 0.75rem;
+  margin-top: 0.5rem;
 }
 
-.btn-submit:hover:not(:disabled) {
-  background: #5568d3;
-}
-
-.btn-submit:disabled {
-  opacity: 0.5;
+.checkout-form .btn-submit:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
 .order-summary {
-  background: white;
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
   height: fit-content;
 }
 
@@ -83,14 +56,15 @@
   display: flex;
   justify-content: space-between;
   padding: 0.5rem 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .summary-total {
   padding-top: 1rem;
-  border-top: 2px solid #333;
-  font-size: 1.2rem;
+  border-top: 2px solid var(--border-color);
+  font-size: 1.125rem;
   text-align: right;
+  font-weight: 600;
 }
 
 .payment-methods {
@@ -133,7 +107,8 @@
   color: var(--text-primary);
 }
 
+.payment-method.selected,
 .payment-method:has(input[type="radio"]:checked) {
   border-color: var(--primary);
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  background: #eff6ff;
 }

@@ -5,9 +5,10 @@
 .info-card {
   text-align: center;
   padding: 4rem 2rem;
-  background: white;
+  background: var(--bg-primary);
   border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
 }
 
 .empty-icon {
@@ -22,35 +23,23 @@
 }
 
 .info-section {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
   border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
 }
 
 .map-link {
   margin-top: 1rem;
 }
 
-.btn-map {
-  display: inline-block;
-  background: #667eea;
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border-radius: 5px;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.btn-map:hover {
-  background: #5568d3;
-}
-
 .events-section {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
   border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
 }
 
 .events-list {

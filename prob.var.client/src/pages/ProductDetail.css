@@ -103,23 +103,11 @@
 
 .btn-add-to-cart {
   flex: 1;
-  background: #667eea;
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 5px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-add-to-cart:hover:not(:disabled) {
-  background: #5568d3;
+  padding: 0.75rem 1.5rem;
 }
 
 .btn-add-to-cart:disabled {
-  opacity: 0.5;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 

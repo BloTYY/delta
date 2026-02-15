@@ -16,9 +16,9 @@ export default function Home() {
     <div className="home">
       <section className="hero">
         <div className="container">
-          <h1>Добро пожаловать в Дельта</h1>
-          <p className="hero-subtitle">Свежая рыба и морепродукты с доставкой по всей России</p>
-          <Link to="/catalog" className="btn-primary">Перейти в каталог</Link>
+          <h1>Дельта</h1>
+          <p className="hero-subtitle">Свежая рыба и морепродукты с доставкой по России</p>
+          <Link to="/catalog" className="btn-primary">Каталог</Link>
         </div>
       </section>
 
@@ -52,7 +52,7 @@ export default function Home() {
       {products && products.length > 0 && (
         <section className="featured-products">
           <div className="container">
-            <h2>Популярные товары</h2>
+            <h2>Популярное</h2>
             <div className="products-grid">
               {products.map(product => (
                 <Link key={product.id} to={`/product/${product.id}`} className="product-card">
@@ -73,7 +73,7 @@ export default function Home() {
                 </Link>
               ))}
             </div>
-            <Link to="/catalog" className="btn-secondary">Смотреть все товары</Link>
+            <Link to="/catalog" className="btn-secondary">Все товары</Link>
           </div>
         </section>
       )}

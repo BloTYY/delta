@@ -9,10 +9,11 @@
 }
 
 .info-card {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
 }
 
 .profile-header {
@@ -21,7 +22,7 @@
   gap: 1.5rem;
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .profile-avatar {
@@ -39,11 +40,10 @@
 
 .profile-header h2 {
   margin: 0 0 0.5rem 0;
-  color: #333;
 }
 
 .profile-email {
-  color: #666;
+  color: var(--text-secondary);
   margin: 0;
 }
 
@@ -58,16 +58,16 @@
   justify-content: space-between;
   padding: 0.75rem;
   background: #f8f9ff;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .detail-label {
   font-weight: 600;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .detail-value {
-  color: #333;
+  color: var(--text-primary);
 }
 
 .profile-links {
@@ -77,21 +77,20 @@
 }
 
 .profile-link {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  background: var(--bg-primary);
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-color);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.2s, box-shadow 0.2s;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .profile-link:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+  border-color: var(--primary-light);
 }
 
 .link-icon {
@@ -101,34 +100,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8f9ff;
-  border-radius: 10px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
 }
 
 .profile-link h3 {
   margin: 0 0 0.25rem 0;
-  color: #333;
 }
 
 .profile-link p {
   margin: 0;
-  color: #666;
-  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
 }
 
-.btn-primary {
-  display: inline-block;
-  background: #667eea;
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border-radius: 5px;
-  text-decoration: none;
-  font-weight: 600;
+.profile-links .btn-primary {
   margin-top: 1rem;
-  transition: background 0.2s;
 }
-
-.btn-primary:hover {
-  background: #5568d3;
-}
-
