@@ -6,9 +6,10 @@
   text-align: center;
   padding: 4rem 2rem;
   background: var(--bg-primary);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   color: var(--text-primary);
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .empty-icon {
@@ -18,11 +19,11 @@
 
 .empty-orders h2 {
   margin-bottom: 0.5rem;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .empty-orders p {
-  color: #666;
+  color: var(--text-secondary);
   margin-bottom: 1.5rem;
 }
 
@@ -36,15 +37,17 @@
   background: var(--bg-primary);
   color: var(--text-primary);
   padding: 1.5rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.2s;
+  transition: box-shadow 0.25s, transform 0.2s;
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .order-card:hover {
-  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-3px);
 }
 
 .order-header {
@@ -60,10 +63,11 @@
 }
 
 .status {
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-xl);
   font-size: 0.9rem;
   font-weight: 500;
+  box-shadow: var(--shadow);
 }
 
 .status-pending {
@@ -100,11 +104,11 @@
 .track-link {
   display: inline-block;
   margin-top: 1rem;
-  color: #667eea;
+  color: var(--primary);
   text-decoration: none;
+  font-weight: 500;
 }
 
 .track-link:hover {
   text-decoration: underline;
 }
-

@@ -362,3 +362,7 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /prob.var.client/.env.example
+
+# Локальные артефакты разбора документов (не версионировать)
+_docx_extract/
+_docx_temp.zip

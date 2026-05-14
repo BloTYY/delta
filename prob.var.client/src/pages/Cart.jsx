@@ -24,19 +24,31 @@ export default function Cart() {
   };
 
   const updateQuantity = (productId, quantity) => {
+    const item = cart.find((x) => x.productId === productId);
+    if (!item) return;
+
+    const maxStock =
+      typeof item.stockQuantity === 'number' && item.stockQuantity > 0
+        ? item.stockQuantity
+        : Infinity;
+
     if (quantity <= 0) {
       removeItem(productId);
       return;
     }
-    const newCart = cart.map(item =>
-      item.productId === productId ? { ...item, quantity } : item
+
+    const safeQuantity = Math.min(quantity, maxStock);
+
+    const newCart = cart.map((x) =>
+      x.productId === productId ? { ...x, quantity: safeQuantity } : x
     );
     updateCart(newCart);
   };
 
   const total = cart.reduce((sum, item) => {
-    const price = item.discountPrice || item.price;
-    return sum + price * item.quantity;
+    const price = Number(item.discountPrice) || Number(item.price) || 0;
+    const qty = Math.max(0, parseInt(item.quantity, 10) || 0);
+    return sum + price * qty;
   }, 0);
 
   if (cart.length === 0) {
@@ -68,7 +80,7 @@ export default function Cart() {
               <div className="item-info">
                 <h3>{item.name}</h3>
                 <div className="item-price">
-                  {(item.discountPrice || item.price)} ₽
+                  {(Number(item.discountPrice) || Number(item.price) || 0).toLocaleString('ru-RU')} ₽
                 </div>
               </div>
               <div className="item-quantity">
@@ -77,7 +89,7 @@ export default function Cart() {
                 <button onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
               </div>
               <div className="item-total">
-                {(item.discountPrice || item.price) * item.quantity} ₽
+                {((Number(item.discountPrice) || Number(item.price) || 0) * (parseInt(item.quantity, 10) || 0)).toLocaleString('ru-RU')} ₽
               </div>
               <button onClick={() => removeItem(item.productId)} className="btn-remove">×</button>
             </div>
@@ -85,7 +97,7 @@ export default function Cart() {
         </div>
         <div className="cart-summary">
           <div className="total">
-            <strong>Итого: {total} ₽</strong>
+            <strong>Итого: {total.toLocaleString('ru-RU')} ₽</strong>
           </div>
           <button onClick={() => navigate('/checkout')} className="btn-checkout">
             Оформить заказ

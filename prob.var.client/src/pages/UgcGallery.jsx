@@ -1,26 +1,156 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
+import {
+  addComment,
+  getActiveContests,
+  getComments,
+  getUgcPosts,
+  getUserLikedPost,
+  toggleLike as apiToggleLike,
+} from '../services/firebase';
 import './UgcGallery.css';
+
+function UgcPostCard({ post, user, onToggleLike }) {
+  const queryClient = useQueryClient();
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [addingComment, setAddingComment] = useState(false);
+
+  const { data: liked } = useQuery({
+    queryKey: ['ugc-liked', post.id, user?.uid],
+    queryFn: () => getUserLikedPost(post.id, user.uid),
+    enabled: !!user?.uid,
+  });
+
+  const { data: comments = [], isLoading: commentsLoading } = useQuery({
+    queryKey: ['ugc-comments', post.id],
+    queryFn: () => getComments(post.id),
+    enabled: showComments,
+  });
+
+  const displayName =
+    user?.firstName || user?.lastName ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() : user?.email || 'Пользователь';
+
+  const handleSubmitComment = async (e) => {
+    e.preventDefault();
+    const text = commentText.trim();
+    if (!text) return;
+    if (!user) {
+      alert('Необходимо войти в систему');
+      return;
+    }
+
+    setAddingComment(true);
+    try {
+      await addComment(post.id, user.uid, displayName, text);
+      setCommentText('');
+      setShowComments(true);
+      queryClient.invalidateQueries({ queryKey: ['ugc-posts'] });
+      queryClient.invalidateQueries({ queryKey: ['ugc-comments', post.id] });
+    } catch (err) {
+      console.error('Ошибка при добавлении комментария:', err);
+    } finally {
+      setAddingComment(false);
+    }
+  };
+
+  return (
+    <div className="gallery-item">
+      <div className="gallery-image-wrapper">
+        <img src={post.imageUrl} alt={post.caption || 'Фото блюда'} />
+        {post.product && <div className="product-tag">🐟 {post.product.name}</div>}
+      </div>
+
+      <div className="gallery-content">
+        {post.caption && <p className="caption">{post.caption}</p>}
+
+        <div className="gallery-meta">
+          <button
+            onClick={() => onToggleLike(post.id)}
+            className={`like-btn ${liked ? 'active' : ''}`}
+            type="button"
+          >
+            ❤️ {post.likesCount}
+          </button>
+
+          <button type="button" className="comments-toggle" onClick={() => setShowComments((v) => !v)}>
+            💬 {post.commentsCount}
+          </button>
+        </div>
+
+        {(post.userDisplayName || post.createdAt) && (
+          <div className="author-info">
+            <div className="author-avatar">{(post.userDisplayName || 'U').charAt(0).toUpperCase()}</div>
+            <div>
+              {post.userDisplayName && <p className="author-name">{post.userDisplayName}</p>}
+              <p className="post-date">{post.createdAt ? new Date(post.createdAt).toLocaleDateString('ru-RU') : ''}</p>
+            </div>
+          </div>
+        )}
+
+        {post.tags && post.tags.length > 0 && (
+          <div className="tags">
+            {post.tags.map((tag, index) => (
+              <span key={index} className="tag">#{tag}</span>
+            ))}
+          </div>
+        )}
+
+        {showComments && (
+          <div className="ugc-comments">
+            <h3 className="ugc-comments-title">Комментарии</h3>
+            {commentsLoading ? (
+              <p className="ugc-comments-loading">Загрузка комментариев...</p>
+            ) : comments.length === 0 ? (
+              <p className="ugc-comments-empty">Пока нет комментариев.</p>
+            ) : (
+              <div className="ugc-comments-list">
+                {comments.map((c) => (
+                  <div key={c.id} className="ugc-comment">
+                    <div className="ugc-comment-head">
+                      <span className="ugc-comment-author">{c.userDisplayName || 'Пользователь'}</span>
+                      <span className="ugc-comment-date">
+                        {c.createdAt ? new Date(c.createdAt).toLocaleDateString('ru-RU') : ''}
+                      </span>
+                    </div>
+                    <div className="ugc-comment-text">{c.text}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form className="ugc-comment-form" onSubmit={handleSubmitComment}>
+              <textarea
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder={user ? 'Напишите комментарий...' : 'Войдите, чтобы комментировать'}
+                disabled={!user}
+                rows={3}
+              />
+              <button type="submit" className="btn-primary" disabled={!user || addingComment}>
+                {addingComment ? 'Отправляем...' : 'Отправить'}
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function UgcGallery() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const { data: posts, isLoading } = useQuery({
     queryKey: ['ugc-posts', page],
-    queryFn: async () => {
-      const response = await api.get(`/ugc/posts?page=${page}&pageSize=20`);
-      return response.data;
-    }
+    queryFn: () => getUgcPosts(page, 20),
   });
 
   const { data: contests } = useQuery({
     queryKey: ['contests'],
-    queryFn: async () => {
-      const response = await api.get('/ugc/contests');
-      return response.data;
-    }
+    queryFn: getActiveContests,
   });
 
   const toggleLike = async (postId) => {
@@ -29,8 +159,9 @@ export default function UgcGallery() {
       return;
     }
     try {
-      await api.post(`/ugc/posts/${postId}/like`);
-      // Обновить данные
+      await apiToggleLike(postId, user.uid);
+      queryClient.invalidateQueries({ queryKey: ['ugc-posts'] });
+      queryClient.invalidateQueries({ queryKey: ['ugc-liked'] });
     } catch (error) {
       console.error('Ошибка при лайке:', error);
     }
@@ -99,53 +230,8 @@ export default function UgcGallery() {
         {posts && posts.length > 0 ? (
           <>
             <div className="gallery-grid">
-              {posts.map(post => (
-                <div key={post.id} className="gallery-item">
-                  <div className="gallery-image-wrapper">
-                    <img src={post.imageUrl} alt={post.caption || 'Фото блюда'} />
-                    {post.product && (
-                      <div className="product-tag">
-                        🐟 {post.product.name}
-                      </div>
-                    )}
-                  </div>
-                  <div className="gallery-content">
-                    {post.caption && (
-                      <p className="caption">{post.caption}</p>
-                    )}
-                    <div className="gallery-meta">
-                      <button
-                        onClick={() => toggleLike(post.id)}
-                        className={`like-btn ${user ? 'active' : ''}`}
-                      >
-                        ❤️ {post.likesCount}
-                      </button>
-                      <span className="comments-count">💬 {post.commentsCount}</span>
-                    </div>
-                    {post.user && (
-                      <div className="author-info">
-                        <div className="author-avatar">
-                          {post.user.firstName ? post.user.firstName[0] : 'U'}
-                        </div>
-                        <div>
-                          <p className="author-name">
-                            {post.user.firstName} {post.user.lastName}
-                          </p>
-                          <p className="post-date">
-                            {new Date(post.createdAt).toLocaleDateString('ru-RU')}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    {post.tags && post.tags.length > 0 && (
-                      <div className="tags">
-                        {post.tags.map((tag, index) => (
-                          <span key={index} className="tag">#{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
+              {posts.map((post) => (
+                <UgcPostCard key={post.id} post={post} user={user} onToggleLike={toggleLike} />
               ))}
             </div>
             {posts.length >= 20 && (

@@ -1,0 +1,43 @@
+.admin-subheader {
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 52px;
+  z-index: 100;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.75rem 0;
+}
+
+.admin-tab {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+
+.admin-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.admin-tab--active {
+  background: var(--primary-pale);
+  color: var(--primary-dark);
+}
+
+.admin-tab--active:hover {
+  background: var(--primary-pale);
+  color: var(--primary-dark);
+}
+
+.admin-content {
+  padding: 2rem 0;
+}

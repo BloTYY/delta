@@ -3,47 +3,91 @@
   min-height: calc(100vh - 120px);
   display: flex;
   align-items: center;
-  background: var(--bg-secondary);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(27, 158, 119, 0.1), transparent 35%),
+    radial-gradient(circle at 90% 90%, rgba(55, 95, 242, 0.1), transparent 40%),
+    var(--bg-page);
 }
 
 .login-form {
-  max-width: 400px;
+  max-width: 460px;
   margin: 0 auto;
   background: var(--bg-primary);
-  padding: 2rem;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border-color);
+  padding: 2rem 1.75rem;
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   width: 100%;
 }
 
 .login-form h1 {
   text-align: center;
-  margin-bottom: 1.5rem;
-  font-size: 1.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 1.65rem;
+}
+
+.login-subtitle {
+  text-align: center;
+  margin: 0 0 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
 }
 
 .login-form form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .login-form label {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
   font-weight: 600;
   color: var(--text-primary);
   font-size: 0.9375rem;
 }
 
 .login-form input {
-  padding: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+}
+
+.login-form input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-pale);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.login-forgot {
+  margin: -0.1rem 0 0 !important;
+  text-align: right !important;
+}
+
+.login-forgot a {
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+
+.login-forgot a:hover {
+  text-decoration: underline;
 }
 
 .login-form button {
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.login-form button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .login .error {
@@ -53,6 +97,7 @@
   border-radius: var(--radius-md);
   margin-bottom: 1rem;
   font-size: 0.875rem;
+  box-shadow: var(--shadow);
 }
 
 .login-form p {
@@ -61,4 +106,3 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
-

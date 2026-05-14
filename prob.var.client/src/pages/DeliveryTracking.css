@@ -6,9 +6,10 @@
   text-align: center;
   padding: 4rem 2rem;
   background: var(--bg-primary);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   color: var(--text-primary);
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .empty-icon {
@@ -25,9 +26,10 @@
 .info-section {
   background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   color: var(--text-primary);
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .map-link {
@@ -37,9 +39,27 @@
 .events-section {
   background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   color: var(--text-primary);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.tracking-map {
+  margin-top: 1.25rem;
+}
+
+.tracking-map-empty {
+  height: 320px;
+  border-radius: 16px;
+  border: 1px dashed rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .events-list {
@@ -49,9 +69,11 @@
 }
 
 .event-item {
-  padding: 1rem;
-  border-left: 3px solid #667eea;
-  background: #f5f5f5;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid var(--primary);
+  background: var(--bg-secondary);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  box-shadow: var(--shadow);
 }
 
 .event-date {
@@ -64,7 +86,6 @@
 }
 
 .event-location {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 0.9rem;
 }
-

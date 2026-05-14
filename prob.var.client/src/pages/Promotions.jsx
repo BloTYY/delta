@@ -1,39 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import { getActivePromotions, getProductOfMonth, getSuperDiscounts } from '../services/firebase';
 import './Promotions.css';
 
 export default function Promotions() {
   const { data: promotions, isLoading } = useQuery({
     queryKey: ['promotions'],
-    queryFn: async () => {
-      const response = await api.get('/promotions/active');
-      return response.data;
-    }
+    queryFn: getActivePromotions,
   });
 
   const { data: productOfMonth } = useQuery({
     queryKey: ['product-of-month'],
-    queryFn: async () => {
-      try {
-        const response = await api.get('/promotions/product-of-month');
-        return response.data;
-      } catch (error) {
-        return null;
-      }
-    }
+    queryFn: getProductOfMonth,
   });
 
   const { data: superDiscounts } = useQuery({
     queryKey: ['super-discounts'],
-    queryFn: async () => {
-      try {
-        const response = await api.get('/promotions/super-discounts');
-        return response.data;
-      } catch (error) {
-        return [];
-      }
-    }
+    queryFn: getSuperDiscounts,
   });
 
   if (isLoading) {
@@ -57,6 +40,13 @@ export default function Promotions() {
     return labels[type] || type;
   };
 
+  const getDiscountPercent = (product) => {
+    const price = Number(product?.price) || 0;
+    const discountPrice = Number(product?.discountPrice) || 0;
+    if (!(price > 0 && discountPrice > 0 && discountPrice < price)) return 0;
+    return Math.round((1 - discountPrice / price) * 100);
+  };
+
   return (
     <div className="promotions">
       <div className="container">
@@ -66,34 +56,29 @@ export default function Promotions() {
           <section className="product-of-month-section">
             <h2>🎯 Товар месяца</h2>
             <div className="product-of-month-card">
-              {productOfMonth.product && (
-                <Link to={`/product/${productOfMonth.product.id}`} className="product-link">
-                  {productOfMonth.product.imageUrl && (
-                    <img src={productOfMonth.product.imageUrl} alt={productOfMonth.product.name} />
-                  )}
-                  <div className="product-info">
-                    <h3>{productOfMonth.product.name}</h3>
-                    {productOfMonth.product.description && (
-                      <p>{productOfMonth.product.description}</p>
-                    )}
-                    <div className="price-section">
-                      {productOfMonth.product.discountPrice ? (
+              <Link to={`/product/${productOfMonth.id}`} className="product-link">
+                {productOfMonth.imageUrl && <img src={productOfMonth.imageUrl} alt={productOfMonth.name} />}
+                <div className="product-info">
+                  <h3>{productOfMonth.name}</h3>
+                  {productOfMonth.description && <p>{productOfMonth.description}</p>}
+                  <div className="price-section">
+                    {(() => {
+                      const percent = getDiscountPercent(productOfMonth);
+                      const price = Number(productOfMonth.price) || 0;
+                      const discountPrice = Number(productOfMonth.discountPrice) || 0;
+                      const hasValidDiscount = percent > 0 && discountPrice > 0;
+                      return hasValidDiscount ? (
                         <>
-                          <span className="old-price">{productOfMonth.product.price} ₽</span>
-                          <span className="new-price">{productOfMonth.product.discountPrice} ₽</span>
+                          <span className="old-price">{price} ₽</span>
+                          <span className="new-price">{discountPrice} ₽</span>
                         </>
                       ) : (
-                        <span className="price">{productOfMonth.product.price} ₽</span>
-                      )}
-                    </div>
+                        <span className="price">{price} ₽</span>
+                      );
+                    })()}
                   </div>
-                </Link>
-              )}
-              {productOfMonth.description && (
-                <div className="promotion-description">
-                  <p>{productOfMonth.description}</p>
                 </div>
-              )}
+              </Link>
             </div>
           </section>
         )}
@@ -102,32 +87,26 @@ export default function Promotions() {
           <section className="super-discounts-section">
             <h2>🔥 Супер-скидки</h2>
             <div className="super-discounts-grid">
-              {superDiscounts.map(promotion => (
-                <div key={promotion.id} className="super-discount-card">
-                  {promotion.product && (
-                    <Link to={`/product/${promotion.product.id}`}>
-                      {promotion.product.imageUrl && (
-                        <img src={promotion.product.imageUrl} alt={promotion.product.name} />
-                      )}
+              {superDiscounts.map((product) => {
+                const percent = getDiscountPercent(product);
+                return (
+                  <div key={product.id} className="super-discount-card">
+                    <Link to={`/product/${product.id}`}>
+                      {product.imageUrl && <img src={product.imageUrl} alt={product.name} />}
                       <div className="discount-badge">
-                        {promotion.discountPercent && (
-                          <span>-{promotion.discountPercent}%</span>
-                        )}
-                        {promotion.discountAmount && (
-                          <span>-{promotion.discountAmount} ₽</span>
-                        )}
+                        {percent > 0 && <span>-{percent}%</span>}
                       </div>
-                      <h3>{promotion.product.name}</h3>
+                      <h3>{product.name}</h3>
                       <div className="price-section">
-                        <span className="old-price">{promotion.product.price} ₽</span>
-                        {promotion.product.discountPrice && (
-                          <span className="new-price">{promotion.product.discountPrice} ₽</span>
+                        <span className="old-price">{Number(product.price) || 0} ₽</span>
+                        {product.discountPrice && percent > 0 && (
+                          <span className="new-price">{Number(product.discountPrice)} ₽</span>
                         )}
                       </div>
                     </Link>
-                  )}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}

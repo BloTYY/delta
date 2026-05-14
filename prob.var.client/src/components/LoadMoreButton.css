@@ -1,0 +1,18 @@
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.load-more-btn {
+  min-width: 200px;
+}
+
+.load-more-end {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-light);
+}

@@ -1,8 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import {
+  getProducts,
+  getCategories,
+  getFishTypes,
+  getFishTypesByCategory,
+  getCategoriesByFishType
+} from '../services/firebase';
 import './Catalog.css';
+
+const CATALOG_PAGE_SIZE = 10;
 
 export default function Catalog() {
   const [category, setCategory] = useState('');
@@ -10,93 +18,65 @@ export default function Catalog() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data: productsData, isLoading } = useQuery({
+  const { data: productsData, isLoading, isError, error } = useQuery({
     queryKey: ['products', category, fishType, search, page],
-    queryFn: async () => {
-      const params = new URLSearchParams({ page: page.toString() });
-      if (category) params.append('category', category);
-      if (fishType) params.append('fishType', fishType);
-      if (search) params.append('search', search);
-      const response = await api.get(`/products?${params}`);
-      return response.data;
-    }
+    queryFn: () =>
+      getProducts({
+        category: category || undefined,
+        fishType: fishType || undefined,
+        search: search || undefined,
+        page,
+        pageSize: CATALOG_PAGE_SIZE,
+      }),
   });
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
-    queryFn: async () => {
-      const response = await api.get('/products/categories');
-      return response.data;
-    }
+    queryFn: getCategories,
+  });
+
+  const { data: categoriesByFishType } = useQuery({
+    queryKey: ['categories-by-fish-type', fishType],
+    queryFn: () => getCategoriesByFishType(fishType),
+    enabled: !!fishType,
   });
 
   const { data: fishTypes } = useQuery({
     queryKey: ['fish-types'],
-    queryFn: async () => {
-      const response = await api.get('/products/fish-types');
-      return response.data;
-    }
+    queryFn: getFishTypes,
   });
+
+  const { data: fishTypesByCategory } = useQuery({
+    queryKey: ['fish-types-by-category', category],
+    queryFn: () => getFishTypesByCategory(category),
+    enabled: !!category,
+  });
+
+  const effectiveCategories = categoriesByFishType ?? categories ?? [];
+  const effectiveFishTypes = fishTypesByCategory ?? fishTypes ?? [];
+
+  useEffect(() => {
+    if (!category || !fishType) return;
+    if (!fishTypesByCategory) return;
+    if (fishType && !fishTypesByCategory.includes(fishType)) {
+      setFishType('');
+      setPage(1);
+    }
+  }, [category, fishType, fishTypesByCategory]);
+
+  useEffect(() => {
+    if (!category || !fishType) return;
+    if (!categoriesByFishType) return;
+    if (category && !categoriesByFishType.includes(category)) {
+      setCategory('');
+      setPage(1);
+    }
+  }, [fishType, category, categoriesByFishType]);
 
   return (
     <div className="catalog">
       <div className="container">
         <h1>Каталог товаров</h1>
-        
-        <div className="catalog-info">
-          <div className="info-card">
-            <div className="info-icon">🐟</div>
-            <div>
-              <h3>Свежая рыба</h3>
-              <p>Высокое качество</p>
-            </div>
-          </div>
-          <div className="info-card">
-            <div className="info-icon">🚚</div>
-            <div>
-              <h3>Быстрая доставка</h3>
-              <p>По всей России</p>
-            </div>
-          </div>
-          <div className="info-card">
-            <div className="info-icon">⭐</div>
-            <div>
-              <h3>Гарантия качества</h3>
-              <p>Сертифицировано</p>
-            </div>
-          </div>
-        </div>
-        
-        {categories && categories.length > 0 && (
-          <div className="category-cards">
-            <h2>Категории</h2>
-            <div className="categories-grid">
-              <div 
-                className={`category-card ${!category ? 'active' : ''}`}
-                onClick={() => {
-                  setCategory('');
-                  setPage(1);
-                }}
-              >
-                <div className="category-icon">🐟</div>
-                <h3>Все товары</h3>
-              </div>
-              {categories.map(cat => (
-                <div
-                  key={cat}
-                  className={`category-card ${category === cat ? 'active' : ''}`}
-                  onClick={() => {
-                    setCategory(cat);
-                    setPage(1);
-                  }}
-                >
-                  <div className="category-icon">🐠</div>
-                  <h3>{cat}</h3>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="filters">
           <input
@@ -119,7 +99,7 @@ export default function Catalog() {
             className="filter-select"
           >
             <option value="">Все категории</option>
-            {categories?.map(cat => (
+            {(effectiveCategories || []).map((cat) => (
               <option key={cat} value={cat}>{cat}</option>
             ))}
           </select>
@@ -133,7 +113,7 @@ export default function Catalog() {
             className="filter-select"
           >
             <option value="">Все виды рыбы</option>
-            {fishTypes?.map(type => (
+            {(effectiveFishTypes || []).map((type) => (
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
@@ -145,7 +125,13 @@ export default function Catalog() {
           </div>
         )}
 
-        {isLoading ? (
+        {isError ? (
+          <div className="empty-state">
+            <div className="empty-icon">⚠️</div>
+            <h2>Ошибка загрузки каталога</h2>
+            <p>{error?.message || 'Проверьте консоль браузера (F12). Если Firestore просит создать индекс — выполните в папке prob.var.client: firebase deploy --only firestore'}</p>
+          </div>
+        ) : isLoading ? (
           <div className="loading">Загрузка...</div>
         ) : (
           <>
@@ -155,17 +141,29 @@ export default function Catalog() {
                   {productsData.products.map(product => (
                     <Link key={product.id} to={`/product/${product.id}`} className="product-card">
                       <div className="product-image-wrapper">
-                        {product.imageUrl && (
-                          <img src={product.imageUrl} alt={product.name} />
+                        {(product.stockQuantity ?? 0) <= 0 ? (
+                          <div className="outofstock-placeholder">
+                            <span className="outofstock-placeholder__dash">−</span>
+                          </div>
+                        ) : (
+                          product.imageUrl ? (
+                            <img src={product.imageUrl} alt={product.name} />
+                          ) : (
+                            <div className="product-image-empty">Нет фото</div>
+                          )
                         )}
                         {product.isExclusive && (
                           <span className="exclusive-badge">Эксклюзив</span>
                         )}
-                        {product.discountPrice && (
-                          <span className="discount-badge">
-                            -{Math.round((1 - product.discountPrice / product.price) * 100)}%
-                          </span>
-                        )}
+                        {(() => {
+                          const price = Number(product.price);
+                          const discountPrice = Number(product.discountPrice);
+                          const hasValidDiscount = price > 0 && discountPrice > 0 && discountPrice < price && (product.stockQuantity ?? 0) > 0;
+                          const percent = hasValidDiscount ? Math.round((1 - discountPrice / price) * 100) : 0;
+                          return hasValidDiscount && percent > 0 ? (
+                            <span className="discount-badge">-{percent}%</span>
+                          ) : null;
+                        })()}
                       </div>
                       <div className="product-info">
                         <h3>{product.name}</h3>
@@ -173,24 +171,31 @@ export default function Catalog() {
                           <p className="product-type">{product.fishType}</p>
                         )}
                         <div className="price">
-                          {product.discountPrice ? (
-                            <>
-                              <span className="old-price">{product.price} ₽</span>
-                              <span className="new-price">{product.discountPrice} ₽</span>
-                            </>
-                          ) : (
-                            <span>{product.price} ₽</span>
-                          )}
+                          {(() => {
+                            const price = Number(product.price) || 0;
+                            const discountPrice = Number(product.discountPrice);
+                            const hasValidDiscount = price > 0 && discountPrice > 0 && discountPrice < price;
+                            return hasValidDiscount ? (
+                              <>
+                                <span className="old-price">{price.toLocaleString('ru-RU')} ₽</span>
+                                <span className="new-price">{discountPrice.toLocaleString('ru-RU')} ₽</span>
+                              </>
+                            ) : (
+                              <span>{price.toLocaleString('ru-RU')} ₽</span>
+                            );
+                          })()}
                         </div>
-                        {product.stockQuantity > 0 && (
+                        {product.stockQuantity > 0 ? (
                           <p className="stock-info">В наличии: {product.stockQuantity} шт.</p>
+                        ) : (
+                          <p className="stock-info stock-info-out">Нет в наличии</p>
                         )}
                       </div>
                     </Link>
                   ))}
                 </div>
 
-                {productsData.totalCount > 20 && (
+                {productsData.totalCount > CATALOG_PAGE_SIZE && (
                   <div className="pagination">
                     <button
                       disabled={page === 1}
@@ -198,9 +203,11 @@ export default function Catalog() {
                     >
                       Назад
                     </button>
-                    <span>Страница {page} из {Math.ceil(productsData.totalCount / 20)}</span>
+                    <span>
+                      Страница {page} из {Math.ceil(productsData.totalCount / CATALOG_PAGE_SIZE)}
+                    </span>
                     <button
-                      disabled={page >= Math.ceil(productsData.totalCount / 20)}
+                      disabled={page >= Math.ceil(productsData.totalCount / CATALOG_PAGE_SIZE)}
                       onClick={() => setPage(page + 1)}
                     >
                       Вперед
@@ -212,7 +219,7 @@ export default function Catalog() {
               <div className="empty-state">
                 <div className="empty-icon">🔍</div>
                 <h2>Товары не найдены</h2>
-                <p>Попробуйте изменить параметры поиска или фильтры</p>
+                <p>Попробуйте изменить параметры поиска или фильтры.</p>
                 <button 
                   onClick={() => {
                     setSearch('');

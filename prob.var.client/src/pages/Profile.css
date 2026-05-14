@@ -11,9 +11,10 @@
 .info-card {
   background: var(--bg-primary);
   padding: 2rem;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   color: var(--text-primary);
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .profile-header {
@@ -29,13 +30,14 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 2rem;
   font-weight: 600;
+  box-shadow: var(--shadow-md);
 }
 
 .profile-header h2 {
@@ -56,9 +58,11 @@
 .detail-item {
   display: flex;
   justify-content: space-between;
-  padding: 0.75rem;
-  background: #f8f9ff;
-  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(0, 0, 0, 0.03);
 }
 
 .detail-label {
@@ -79,17 +83,19 @@
 .profile-link {
   background: var(--bg-primary);
   padding: 1.25rem;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow);
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   text-decoration: none;
   color: inherit;
   display: flex;
   align-items: center;
   gap: 1rem;
+  transition: box-shadow 0.2s;
 }
 
 .profile-link:hover {
+  box-shadow: var(--shadow-lg);
   border-color: var(--primary-light);
 }
 
@@ -101,7 +107,8 @@
   align-items: center;
   justify-content: center;
   background: var(--bg-secondary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 
 .profile-link h3 {
@@ -116,4 +123,107 @@
 
 .profile-links .btn-primary {
   margin-top: 1rem;
+}
+
+/* Редактирование профиля */
+.profile-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-profile-edit {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  background: var(--bg-secondary);
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.btn-profile-edit:hover {
+  background: var(--primary-pale);
+  color: var(--primary-dark);
+  box-shadow: var(--shadow);
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.profile-message {
+  margin: 0 0 0.25rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+
+.profile-message--success {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.profile-message--error {
+  background: #fee2e2;
+  color: var(--danger);
+}
+
+.profile-edit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-edit-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.profile-edit-input {
+  width: 100%;
+  max-width: 280px;
+}
+
+.profile-edit-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-profile-cancel {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn-profile-cancel:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* Смена пароля */
+.btn-profile-change-password {
+  margin-top: 1rem;
+}
+
+.profile-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.profile-password-form .profile-edit-label {
+  display: block;
 }

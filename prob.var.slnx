@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="prob.var.client/prob.var.client.esproj">
-    <Build />
-    <Deploy />
-  </Project>
-  <Project Path="prob.var.Server/prob.var.Server.csproj" />
-</Solution>

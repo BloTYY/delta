@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import { getProductById } from '../services/firebase';
 import { useState } from 'react';
 import './ProductDetail.css';
 
@@ -11,31 +11,34 @@ export default function ProductDetail() {
 
   const { data: product, isLoading } = useQuery({
     queryKey: ['product', id],
-    queryFn: async () => {
-      const response = await api.get(`/products/${id}`);
-      return response.data;
-    }
+    queryFn: () => getProductById(id),
   });
 
   const addToCart = () => {
     if (!product) return;
-    
+  
     const cart = JSON.parse(localStorage.getItem('cart') || '[]');
     const existingItem = cart.find(item => item.productId === product.id);
-    
+    const maxStock = typeof product.stockQuantity === 'number' && product.stockQuantity > 0
+      ? product.stockQuantity
+      : Infinity;
+
     if (existingItem) {
-      existingItem.quantity += quantity;
+      const nextQty = Math.min(existingItem.quantity + quantity, maxStock);
+      existingItem.quantity = nextQty;
     } else {
+      const initialQty = Math.min(quantity, maxStock);
       cart.push({
         productId: product.id,
         name: product.name,
         price: product.price,
         discountPrice: product.discountPrice,
         imageUrl: product.imageUrl,
-        quantity
+        stockQuantity: product.stockQuantity,
+        quantity: initialQty,
       });
     }
-    
+
     localStorage.setItem('cart', JSON.stringify(cart));
     navigate('/cart');
   };
@@ -47,11 +50,17 @@ export default function ProductDetail() {
     <div className="product-detail">
       <div className="container">
         <div className="product-content">
-          {product.imageUrl && (
-            <div className="product-image">
+          <div className="product-image">
+            {(product.stockQuantity ?? 0) <= 0 ? (
+              <div className="outofstock-placeholder outofstock-placeholder--large">
+                <span className="outofstock-placeholder__dash">−</span>
+              </div>
+            ) : product.imageUrl ? (
               <img src={product.imageUrl} alt={product.name} />
-            </div>
-          )}
+            ) : (
+              <div className="product-image-empty">Нет фото</div>
+            )}
+          </div>
           <div className="product-info">
             <h1>{product.name}</h1>
             {product.description && <p className="description">{product.description}</p>}
@@ -63,14 +72,19 @@ export default function ProductDetail() {
             </div>
 
             <div className="price-section">
-              {product.discountPrice ? (
-                <>
-                  <span className="old-price">{product.price} ₽</span>
-                  <span className="new-price">{product.discountPrice} ₽</span>
-                </>
-              ) : (
-                <span className="price">{product.price} ₽</span>
-              )}
+              {(() => {
+                const price = Number(product.price) || 0;
+                const discountPrice = Number(product.discountPrice);
+                const hasValidDiscount = price > 0 && discountPrice > 0 && discountPrice < price;
+                return hasValidDiscount ? (
+                  <>
+                    <span className="old-price">{price.toLocaleString('ru-RU')} ₽</span>
+                    <span className="new-price">{discountPrice.toLocaleString('ru-RU')} ₽</span>
+                  </>
+                ) : (
+                  <span className="price">{price.toLocaleString('ru-RU')} ₽</span>
+                );
+              })()}
             </div>
 
             <div className="stock-info">
@@ -85,7 +99,18 @@ export default function ProductDetail() {
               <div className="quantity-selector">
                 <button onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button>
                 <span>{quantity}</span>
-                <button onClick={() => setQuantity(quantity + 1)}>+</button>
+                <button
+                  onClick={() =>
+                    setQuantity((prev) => {
+                      const maxStock = typeof product.stockQuantity === 'number' && product.stockQuantity > 0
+                        ? product.stockQuantity
+                        : prev + 1;
+                      return Math.min(prev + 1, maxStock);
+                    })
+                  }
+                >
+                  +
+                </button>
               </div>
               <button
                 onClick={addToCart}

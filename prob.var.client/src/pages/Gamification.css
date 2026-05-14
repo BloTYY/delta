@@ -3,11 +3,12 @@
 }
 
 .progress-section {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   margin-bottom: 2rem;
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .level-info {
@@ -22,17 +23,19 @@
 
 .progress-bar {
   width: 100%;
-  height: 30px;
-  background: #f0f0f0;
-  border-radius: 15px;
+  height: 28px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   margin-bottom: 0.5rem;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(90deg, var(--primary) 0%, var(--primary-dark) 100%);
   transition: width 0.3s;
+  box-shadow: var(--shadow);
 }
 
 .stats {
@@ -46,7 +49,7 @@
 }
 
 .stat-label {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 0.9rem;
 }
 
@@ -57,11 +60,12 @@
 
 .achievements-section,
 .rewards-section {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   margin-bottom: 2rem;
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .achievements-grid,
@@ -75,9 +79,15 @@
 .achievement-card {
   text-align: center;
   padding: 1.5rem;
-  border: 2px solid #667eea;
-  border-radius: 10px;
-  background: #f8f9ff;
+  border: 1px solid var(--primary-light);
+  border-radius: var(--radius-xl);
+  background: var(--primary-pale);
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s;
+}
+
+.achievement-card:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .achievement-card img {
@@ -94,19 +104,23 @@
   display: block;
   margin-top: 0.5rem;
   font-size: 0.9rem;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .reward-card {
   padding: 1.5rem;
-  border: 2px solid #ddd;
-  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
   position: relative;
+  box-shadow: var(--shadow);
+  background: var(--bg-primary);
+  transition: box-shadow 0.2s;
 }
 
 .reward-card.available {
-  border-color: #27ae60;
-  background: #f0fff4;
+  border-color: var(--secondary);
+  background: #f0fdf4;
+  box-shadow: var(--shadow-md);
 }
 
 .reward-card.locked {
@@ -132,7 +146,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   font-weight: 600;
 }
-

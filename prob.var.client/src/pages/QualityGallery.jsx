@@ -1,81 +1,84 @@
-import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import AboutSectionShell from '../components/AboutSectionShell';
+import LoadMoreButton from '../components/LoadMoreButton';
+import { getCertificatesPage, INFO_PAGE_SIZE } from '../services/firebase';
 import './QualityGallery.css';
 
 export default function QualityGallery() {
-  const { data: certificates, isLoading } = useQuery({
-    queryKey: ['certificates'],
-    queryFn: async () => {
-      const response = await api.get('/info/certificates');
-      return response.data;
-    }
-  });
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, error } =
+    useInfiniteQuery({
+      queryKey: ['certificates', 'paged'],
+      queryFn: ({ pageParam }) => getCertificatesPage(INFO_PAGE_SIZE, pageParam ?? 0),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.nextPageIndex : undefined),
+    });
 
-  if (isLoading) {
-    return (
-      <div className="quality-gallery">
-        <div className="container">
-          <div className="loading">Загрузка сертификатов...</div>
-        </div>
-      </div>
-    );
-  }
+  const certificates = data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <div className="quality-gallery">
-      <div className="container">
-        <h1>Галерея качества и сертификаты</h1>
-        <p className="gallery-intro">
-          Все наши продукты проходят строгий контроль качества и имеют 
-          необходимые сертификаты соответствия. Мы гарантируем безопасность 
-          и высокое качество нашей продукции.
-        </p>
-
-        {certificates && certificates.length > 0 ? (
-          <div className="certificates-grid">
-            {certificates.map(certificate => (
-              <div key={certificate.id} className="certificate-card">
-                {certificate.imageUrl && (
-                  <div className="certificate-image">
-                    <img src={certificate.imageUrl} alt={certificate.title} />
-                  </div>
-                )}
-                <div className="certificate-content">
-                  <h3>{certificate.title}</h3>
-                  {certificate.description && (
-                    <p>{certificate.description}</p>
-                  )}
-                  {certificate.issuer && (
-                    <div className="certificate-info">
-                      <strong>Выдан:</strong> {certificate.issuer}
-                    </div>
-                  )}
-                  {certificate.issueDate && (
-                    <div className="certificate-info">
-                      <strong>Дата выдачи:</strong>{' '}
-                      {new Date(certificate.issueDate).toLocaleDateString('ru-RU')}
-                    </div>
-                  )}
-                  {certificate.expiryDate && (
-                    <div className="certificate-info">
-                      <strong>Действителен до:</strong>{' '}
-                      {new Date(certificate.expiryDate).toLocaleDateString('ru-RU')}
-                    </div>
-                  )}
-                  {certificate.documentUrl && (
-                    <a 
-                      href={certificate.documentUrl} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="btn-primary"
-                    >
-                      Скачать PDF
-                    </a>
-                  )}
-                </div>
-              </div>
-            ))}
+    <AboutSectionShell
+      title="Галерея качества и сертификаты"
+      lead="Вся продукция проходит строгий контроль качества и имеет необходимые сертификаты соответствия. Мы гарантируем безопасность и высокое качество."
+    >
+      <div className="quality-gallery">
+        {isError ? (
+          <div className="empty-state" role="alert">
+            <p>Не удалось загрузить сертификаты.</p>
+            <p className="empty-subtitle">{error?.message || 'Проверьте правила Firestore и наличие данных.'}</p>
           </div>
+        ) : isLoading ? (
+          <div className="loading">Загрузка сертификатов…</div>
+        ) : certificates.length > 0 ? (
+          <>
+            <div className="certificates-grid">
+              {certificates.map((certificate) => (
+                <div key={certificate.id} className="certificate-card">
+                  {certificate.imageUrl && (
+                    <div className="certificate-image">
+                      <img src={certificate.imageUrl} alt={certificate.title} />
+                    </div>
+                  )}
+                  <div className="certificate-content">
+                    <h3>{certificate.title}</h3>
+                    {certificate.description && <p>{certificate.description}</p>}
+                    {certificate.issuer && (
+                      <div className="certificate-info">
+                        <strong>Выдан:</strong> {certificate.issuer}
+                      </div>
+                    )}
+                    {certificate.issueDate && (
+                      <div className="certificate-info">
+                        <strong>Дата выдачи:</strong>{' '}
+                        {new Date(certificate.issueDate).toLocaleDateString('ru-RU')}
+                      </div>
+                    )}
+                    {certificate.expiryDate && (
+                      <div className="certificate-info">
+                        <strong>Действителен до:</strong>{' '}
+                        {new Date(certificate.expiryDate).toLocaleDateString('ru-RU')}
+                      </div>
+                    )}
+                    {certificate.documentUrl && (
+                      <a
+                        href={certificate.documentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-primary"
+                      >
+                        Скачать PDF
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <LoadMoreButton
+              hasMore={Boolean(hasNextPage)}
+              loading={isFetchingNextPage}
+              onClick={() => fetchNextPage()}
+              loadedCount={certificates.length}
+            />
+          </>
         ) : (
           <div className="empty-state">
             <div className="empty-icon">📜</div>
@@ -109,6 +112,6 @@ export default function QualityGallery() {
           </div>
         </section>
       </div>
-    </div>
+    </AboutSectionShell>
   );
 }

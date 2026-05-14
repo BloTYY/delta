@@ -1,0 +1,40 @@
+.delivery-point-picker {
+  margin-bottom: 1rem;
+}
+
+.delivery-point-picker__title {
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.delivery-point-picker__explain {
+  font-size: 0.875rem;
+  color: var(--text-secondary, #5c6570);
+  margin: 0 0 0.75rem;
+  line-height: 1.45;
+}
+
+.delivery-point-picker__map {
+  height: 300px;
+  width: 100%;
+  border-radius: var(--radius-xl, 16px);
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow, 0 2px 8px rgba(0, 0, 0, 0.06));
+}
+
+.delivery-point-picker__status {
+  min-height: 1.5rem;
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.delivery-point-picker__muted {
+  color: var(--text-secondary, #5c6570);
+}
+
+.delivery-point-picker__address {
+  color: var(--text-primary, #1a1d21);
+}

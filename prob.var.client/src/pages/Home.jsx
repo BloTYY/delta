@@ -1,24 +1,54 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import { getProducts } from '../services/firebase';
 import './Home.css';
 
 export default function Home() {
-  const { data: products } = useQuery({
+  const { data } = useQuery({
     queryKey: ['featured-products'],
-      queryFn: async () => {
-      const response = await api.get('/products?pageSize=6');
-      return response.data.products;
-    }
+    queryFn: () => getProducts({ pageSize: 6 }),
   });
+  const products = data?.products ?? [];
 
   return (
     <div className="home">
       <section className="hero">
         <div className="container">
-          <h1>Дельта</h1>
-          <p className="hero-subtitle">Свежая рыба и морепродукты с доставкой по России</p>
-          <Link to="/catalog" className="btn-primary">Каталог</Link>
+          <div className="hero-inner">
+            <div className="hero-copy">
+              <span className="hero-badge">Онлайн‑маркет свежей рыбы</span>
+              <h1>Свежесть моря в один клик</h1>
+              <p className="hero-subtitle">
+                Отборная рыба и морепродукты с бережной логистикой и контролем
+                качества — от моря до вашей кухни.
+              </p>
+              <div className="hero-actions">
+                <Link to="/catalog" className="btn-primary">В каталог</Link>
+                <Link to="/about" className="hero-link">О компании</Link>
+              </div>
+              <div className="hero-stats">
+                <div className="hero-stat">
+                  <span className="hero-stat-value">50+</span>
+                  <span className="hero-stat-label">видов рыбы</span>
+                </div>
+                <div className="hero-stat">
+                  <span className="hero-stat-value">24 ч</span>
+                  <span className="hero-stat-label">отгрузка заказа</span>
+                </div>
+                <div className="hero-stat">
+                  <span className="hero-stat-value">4.9</span>
+                  <span className="hero-stat-label">оценка клиентов</span>
+                </div>
+              </div>
+            </div>
+            <div className="hero-visual">
+              <div className="hero-card">
+                <div className="hero-card-badge">Свежий улов</div>
+                <div className="hero-card-main">🐟</div>
+                <p>Подборка дня с лучшими предложениями по цене и качеству.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

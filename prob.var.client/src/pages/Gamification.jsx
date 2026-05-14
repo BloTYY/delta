@@ -1,35 +1,39 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '../api/axios';
+import { useAuth } from '../contexts/AuthContext';
+import { getUserProgress, getUserAchievements, getRewards } from '../services/firebase';
 import './Gamification.css';
 
 export default function Gamification() {
+  const { user } = useAuth();
   const { data: progress } = useQuery({
-    queryKey: ['user-progress'],
-    queryFn: async () => {
-      const response = await api.get('/gamification/progress');
-      return response.data;
-    }
+    queryKey: ['user-progress', user?.uid],
+    queryFn: () => getUserProgress(user?.uid),
+    enabled: !!user?.uid,
   });
-
-  const { data: achievements } = useQuery({
-    queryKey: ['user-achievements'],
-    queryFn: async () => {
-      const response = await api.get('/gamification/achievements');
-      return response.data;
-    }
+  const { data: achievements = [] } = useQuery({
+    queryKey: ['user-achievements', user?.uid],
+    queryFn: () => getUserAchievements(user?.uid),
+    enabled: !!user?.uid,
   });
-
-  const { data: rewards } = useQuery({
+  const { data: rewards = [] } = useQuery({
     queryKey: ['rewards'],
-    queryFn: async () => {
-      const response = await api.get('/gamification/rewards');
-      return response.data;
-    }
+    queryFn: getRewards,
   });
 
-  if (!progress) return <div className="loading">Загрузка...</div>;
-
-  const progressPercent = Math.min(progress.progressPercent || 0, 100);
+  const progressPercent = progress ? Math.min(progress.progressPercent || 0, 100) : 0;
+  const pointsToNext = progress?.pointsToNextLevel ?? 100;
+  const totalPoints = progress?.totalPoints ?? 0;
+  if (!user) {
+    return (
+      <div className="gamification">
+        <div className="container">
+          <h1>Рыбный квест</h1>
+          <p>Войдите в аккаунт, чтобы видеть прогресс и достижения.</p>
+        </div>
+      </div>
+    );
+  }
+  if (progress === undefined) return <div className="loading">Загрузка...</div>;
 
   return (
     <div className="gamification">
@@ -40,7 +44,7 @@ export default function Gamification() {
           <h2>Ваш прогресс</h2>
           <div className="level-info">
             <p>Уровень: <strong>{progress.currentLevel}</strong></p>
-            <p>Баллы: <strong>{progress.totalPoints}</strong></p>
+            <p>Баллы: <strong>{totalPoints}</strong></p>
           </div>
           <div className="progress-bar-container">
             <div className="progress-bar">
@@ -49,7 +53,7 @@ export default function Gamification() {
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <p>До следующего уровня: {progress.pointsToNextLevel - progress.totalPoints} баллов</p>
+            <p>До следующего уровня: {Math.max(0, pointsToNext - totalPoints)} баллов</p>
           </div>
           <div className="stats">
             <div className="stat-item">
@@ -102,7 +106,7 @@ export default function Gamification() {
                       <span>Скидка: {reward.discountPercent}%</span>
                     )}
                   </div>
-                  {!reward.canAfford && (
+                  {(progress?.totalPoints ?? 0) < (reward.pointsRequired ?? 0) && (
                     <div className="locked-overlay">Недостаточно баллов</div>
                   )}
                 </div>

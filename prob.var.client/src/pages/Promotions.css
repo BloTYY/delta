@@ -28,7 +28,7 @@
   border-radius: var(--radius-xl);
   overflow: hidden;
   box-shadow: var(--shadow-lg);
-  border: 2px solid var(--primary);
+  border: 1px solid rgba(13, 148, 136, 0.2);
 }
 
 .product-link {
@@ -48,7 +48,8 @@
   width: 300px;
   height: 300px;
   object-fit: cover;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
 }
 
 .product-info {
@@ -92,22 +93,22 @@
 .super-discounts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
 .super-discount-card {
   background: var(--bg-primary);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(0, 0, 0, 0.05);
   transition: all 0.3s ease;
   position: relative;
 }
 
 .super-discount-card:hover {
-  transform: translateY(-8px);
-  box-shadow: var(--shadow-xl);
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
   border-color: var(--primary-light);
 }
 
@@ -151,22 +152,22 @@
 .promotions-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
 .promotion-card {
   background: var(--bg-primary);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(0, 0, 0, 0.05);
   transition: all 0.3s ease;
   display: flex;
   flex-direction: column;
 }
 
 .promotion-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
 }
 
@@ -189,10 +190,11 @@
   background: var(--gradient-primary);
   color: white;
   padding: 0.375rem 0.875rem;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   font-size: 0.75rem;
   font-weight: 700;
   width: fit-content;
+  box-shadow: var(--shadow);
 }
 
 .promotion-card h3 {
@@ -221,6 +223,8 @@
   background: var(--bg-primary);
   border-radius: var(--radius-xl);
   color: var(--text-secondary);
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 @media (max-width: 768px) {

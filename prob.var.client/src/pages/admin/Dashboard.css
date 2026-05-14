@@ -2,6 +2,166 @@
   padding: 2rem 0;
 }
 
+.admin-loading {
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.admin-header {
+  margin-bottom: 2rem;
+}
+
+.admin-header h1 {
+  margin-bottom: 0.5rem;
+}
+
+.admin-hint {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.admin-hint a {
+  color: var(--primary);
+}
+
+.admin-section {
+  margin-bottom: 2.5rem;
+}
+
+.admin-section h2 {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+
+.metrics-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.metric-card--compact {
+  padding: 1.25rem;
+}
+
+.metric-card--compact h3 {
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.metric-card--compact .metric-value {
+  font-size: 1.5rem;
+}
+
+.metric-value--primary {
+  color: var(--primary-dark);
+}
+
+.admin-categories {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.admin-categories-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+}
+
+.status-name {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.status-count {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+}
+
+.admin-order-link {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.admin-order-link:hover {
+  text-decoration: underline;
+}
+
+.admin-select-inline {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.admin-select-inline:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.status-dot {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.status-dot--pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-dot--confirmed {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-dot--shipped {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.status-dot--delivered {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-dot--cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.admin-empty {
+  color: var(--text-secondary);
+  font-style: italic;
+  padding: 1rem;
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -10,31 +170,38 @@
 }
 
 .metric-card {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   text-align: center;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.2s;
+}
+
+.metric-card:hover {
+  box-shadow: var(--shadow-lg);
 }
 
 .metric-card h3 {
   margin-bottom: 1rem;
-  color: #666;
+  color: var(--text-secondary);
   font-size: 1rem;
 }
 
 .metric-value {
   font-size: 2rem;
   font-weight: 600;
-  color: #667eea;
+  color: var(--primary);
 }
 
 .section {
-  background: white;
+  background: var(--bg-primary);
   padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   margin-bottom: 2rem;
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .data-table {
@@ -46,11 +213,15 @@
 .data-table td {
   padding: 1rem;
   text-align: left;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .data-table th {
-  background: #f5f5f5;
+  background: var(--bg-secondary);
   font-weight: 600;
+  color: var(--text-primary);
 }
 
+.data-table tr:hover td {
+  background: var(--bg-secondary);
+}

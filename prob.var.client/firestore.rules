@@ -1,0 +1,292 @@
+rules_version = '2';
+// Сайт (Firebase Auth) + курьерское APK без Auth.
+// Firebase Console → Firestore → Rules → вставить файл целиком → Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /promotions/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+
+      function siteOrderRead() {
+        return isAuth() && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+
+      function siteOrderWrite() {
+        return isAuth() && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+
+      // Курьер без Firebase Auth
+      function courierUnauthenticatedRead() {
+        return resource.data.status == 'Pending' || resource.data.status == 'Taken';
+      }
+
+      function courierTakePending() {
+        return resource.data.status == 'Pending'
+          && request.resource.data.status == 'Taken'
+          && request.resource.data.assignedCourierId is string
+          && request.resource.data.assignedCourierLogin is string
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'assignedCourierId', 'assignedCourierLogin', 'takenAt']);
+      }
+
+      function courierMarkDelivered() {
+        return resource.data.status == 'Taken'
+          && request.resource.data.status == 'Delivered'
+          && request.resource.data.assignedCourierId == resource.data.assignedCourierId
+          && request.resource.data.assignedCourierLogin == resource.data.assignedCourierLogin
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'deliveredAt']);
+      }
+
+      allow read: if siteOrderRead() || courierUnauthenticatedRead();
+
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+
+      allow update: if siteOrderWrite() || courierTakePending() || courierMarkDelivered();
+
+      allow delete: if siteOrderWrite();
+
+      match /items/{itemId} {
+        allow read, write: if isAuth() && (
+          get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid
+          || isAdmin()
+        );
+      }
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuth() && request.auth.uid == userId;
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    match /userProgress/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    match /achievements/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /userAchievements/{id} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update, delete: if isAdmin();
+    }
+
+    match /rewards/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /ugcPosts/{postId} {
+      allow read: if resource.data.isApproved == true || isAuth();
+      allow create: if isAuth();
+      allow update: if isOwner(resource.data.userId) || isAdmin();
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+
+      match /likes/{likeId} {
+        allow read: if true;
+        allow write: if isAuth();
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuth();
+        allow update, delete: if (isAuth() && resource.data.userId == request.auth.uid) || isAdmin();
+      }
+
+      match /tags/{tagId} {
+        allow read, write: if isAuth();
+      }
+    }
+
+    match /contests/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /deliveryTracking/{id} {
+      allow read: if isAuth();
+
+      function courierUpsertTrackingTaken() {
+        return request.resource.data.orderId == id
+          && request.resource.data.status == 'Taken'
+          && request.resource.data.assignedCourierId is string
+          && request.resource.data.assignedCourierLogin is string
+          && request.resource.data.keys().hasOnly([
+            'orderId',
+            'orderNumber',
+            'orderTitle',
+            'assignedCourierId',
+            'assignedCourierLogin',
+            'status',
+            'startedAt',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'orderId',
+            'assignedCourierId',
+            'assignedCourierLogin',
+            'status',
+            'startedAt',
+            'updatedAt'
+          ])
+          && (
+            resource == null
+            || (
+              resource.data.orderId == id
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'orderNumber',
+                'orderTitle',
+                'assignedCourierId',
+                'assignedCourierLogin',
+                'status',
+                'startedAt',
+                'updatedAt'
+              ])
+            )
+          );
+      }
+
+      function courierCreateTracking() {
+        return resource == null
+          && request.resource.data.orderId == id
+          && request.resource.data.status == 'Taken'
+          && request.resource.data.assignedCourierId is string
+          && request.resource.data.assignedCourierLogin is string
+          && request.resource.data.keys().hasOnly([
+            'orderId',
+            'orderNumber',
+            'orderTitle',
+            'assignedCourierId',
+            'assignedCourierLogin',
+            'status',
+            'startedAt',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'orderId',
+            'assignedCourierId',
+            'assignedCourierLogin',
+            'status',
+            'startedAt',
+            'updatedAt'
+          ]);
+      }
+
+      function courierMarkTrackingDelivered() {
+        return resource != null
+          && resource.data.status == 'Taken'
+          && request.resource.data.status == 'Delivered'
+          && request.resource.data.orderId == id
+          && request.resource.data.orderId == resource.data.orderId
+          && request.resource.data.assignedCourierId == resource.data.assignedCourierId
+          && request.resource.data.assignedCourierLogin == resource.data.assignedCourierLogin
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'updatedAt',
+            'deliveredAt'
+          ]);
+      }
+
+      allow create: if isAdmin() || courierCreateTracking() || courierUpsertTrackingTaken();
+      allow update: if isAdmin() || courierMarkTrackingDelivered() || courierUpsertTrackingTaken();
+      allow delete: if isAdmin();
+    }
+
+    match /couriers/{courierId} {
+      allow read: if true;
+
+      function courierTelemetryKeys() {
+        return [
+          'login',
+          'latitude',
+          'longitude',
+          'address',
+          'lastSeenAt',
+          'timestamp'
+        ];
+      }
+
+      allow create: if request.resource.data.keys().hasOnly(courierTelemetryKeys());
+
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(courierTelemetryKeys());
+
+      allow delete: if false;
+    }
+
+    match /teamMembers/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /certificates/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /careers/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /partnerships/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /blogPosts/{id} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /supportRequests/{id} {
+      allow read: if isAuth() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin() || (isAuth() && resource.data.userId == request.auth.uid);
+    }
+
+    match /reportSubscriptions/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /reports/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /fishTypes/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
