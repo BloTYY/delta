@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import AboutSectionShell from '../components/AboutSectionShell';
 import LoadMoreButton from '../components/LoadMoreButton';
 import { getTeamMembersPage, INFO_PAGE_SIZE } from '../services/firebase';
+import { Spinner } from '../components/ui';
 import './Team.css';
 
 export default function Team() {
@@ -27,14 +28,14 @@ export default function Team() {
             <p className="empty-subtitle">{error?.message || 'Проверьте правила Firestore и наличие данных.'}</p>
           </div>
         ) : isLoading ? (
-          <div className="loading">Загрузка команды…</div>
+          <Spinner text="Загрузка команды..." />
         ) : team.length > 0 ? (
           <>
             <div className="team-grid">
               {team.map((member) => (
                 <div key={member.id} className="team-member-card">
                   {member.photoUrl ? (
-                    <img src={member.photoUrl} alt={member.name} className="member-photo" />
+                    <img decoding="async" src={member.photoUrl} alt={member.name} className="member-photo" loading="lazy" />
                   ) : (
                     <div className="member-avatar">{member.name.charAt(0).toUpperCase()}</div>
                   )}

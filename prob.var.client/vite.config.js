@@ -6,5 +6,17 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-  }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom', '@emailjs/browser'],
+          firebase: ['firebase/app', 'firebase/firestore', 'firebase/auth', 'firebase/storage', 'firebase/analytics'],
+          query: ['@tanstack/react-query'],
+          ui: ['lucide-react'],
+        },
+      },
+    },
+  },
 })

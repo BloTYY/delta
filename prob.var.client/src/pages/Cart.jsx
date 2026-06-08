@@ -1,26 +1,41 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Minus, Plus, Trash2 } from 'lucide-react';
+import { EmptyState } from '../components/ui';
+import { useToast } from '../contexts/ToastContext';
 import './Cart.css';
 
 export default function Cart() {
+  const { addToast } = useToast();
   const [cart, setCart] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const savedCart = localStorage.getItem('cart');
-    if (savedCart) {
-      setCart(JSON.parse(savedCart));
+    try {
+      const savedCart = localStorage.getItem('cart');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) {
+          setCart(parsed);
+        }
+      }
+    } catch {
+      localStorage.removeItem('cart');
+      setCart([]);
     }
   }, []);
 
   const updateCart = (newCart) => {
     setCart(newCart);
     localStorage.setItem('cart', JSON.stringify(newCart));
+    window.dispatchEvent(new Event('cart-change'));
   };
 
   const removeItem = (productId) => {
-    const newCart = cart.filter(item => item.productId !== productId);
+    const item = cart.find((i) => i.productId === productId);
+    const newCart = cart.filter((i) => i.productId !== productId);
     updateCart(newCart);
+    if (item) addToast(`${item.name} удалён из корзины`, 'info');
   };
 
   const updateQuantity = (productId, quantity) => {
@@ -55,13 +70,13 @@ export default function Cart() {
     return (
       <div className="cart">
         <div className="container">
-          <h1>Корзина</h1>
-          <div className="empty-cart">
-            <div className="empty-icon">🛒</div>
-            <h2>Ваша корзина пуста</h2>
-            <p>Добавьте товары из каталога, чтобы начать покупки</p>
-            <Link to="/catalog" className="btn-primary">Перейти в каталог</Link>
-          </div>
+          <h1 className="page-header">Корзина</h1>
+          <EmptyState
+            icon="cart"
+            title="Ваша корзина пуста"
+            description="Добавьте товары из каталога, чтобы начать покупки"
+            action={<Link to="/catalog" className="btn-primary">Перейти в каталог</Link>}
+          />
         </div>
       </div>
     );
@@ -70,12 +85,12 @@ export default function Cart() {
   return (
     <div className="cart">
       <div className="container">
-        <h1>Корзина</h1>
+        <h1 className="page-header">Корзина</h1>
         <div className="cart-items">
-          {cart.map(item => (
+          {cart.map((item) => (
             <div key={item.productId} className="cart-item">
               {item.imageUrl && (
-                <img src={item.imageUrl} alt={item.name} />
+                <img decoding="async" src={item.imageUrl} alt={item.name} loading="lazy" />
               )}
               <div className="item-info">
                 <h3>{item.name}</h3>
@@ -84,14 +99,33 @@ export default function Cart() {
                 </div>
               </div>
               <div className="item-quantity">
-                <button onClick={() => updateQuantity(item.productId, item.quantity - 1)}>-</button>
+                <button
+                  onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                  aria-label="Уменьшить"
+                >
+                  <Minus size={14} />
+                </button>
                 <span>{item.quantity}</span>
-                <button onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
+                <button
+                  onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                  aria-label="Увеличить"
+                >
+                  <Plus size={14} />
+                </button>
               </div>
               <div className="item-total">
-                {((Number(item.discountPrice) || Number(item.price) || 0) * (parseInt(item.quantity, 10) || 0)).toLocaleString('ru-RU')} ₽
+                {(
+                  (Number(item.discountPrice) || Number(item.price) || 0) *
+                  (parseInt(item.quantity, 10) || 0)
+                ).toLocaleString('ru-RU')} ₽
               </div>
-              <button onClick={() => removeItem(item.productId)} className="btn-remove">×</button>
+              <button
+                onClick={() => removeItem(item.productId)}
+                className="btn-remove"
+                aria-label="Удалить"
+              >
+                <Trash2 size={16} />
+              </button>
             </div>
           ))}
         </div>
@@ -99,7 +133,7 @@ export default function Cart() {
           <div className="total">
             <strong>Итого: {total.toLocaleString('ru-RU')} ₽</strong>
           </div>
-          <button onClick={() => navigate('/checkout')} className="btn-checkout">
+          <button onClick={() => navigate('/checkout')} className="btn-primary btn-checkout">
             Оформить заказ
           </button>
         </div>
@@ -107,4 +141,3 @@ export default function Cart() {
     </div>
   );
 }
-

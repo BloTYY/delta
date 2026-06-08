@@ -10,16 +10,6 @@ import {
 
 const ts = (v) => (v?.toDate?.()?.toISOString?.() ?? v);
 
-export async function getAchievementsList() {
-  const snap = await getDocs(
-    query(
-      collection(db, 'achievements'),
-      where('isActive', '==', true)
-    )
-  );
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-}
-
 export async function getUserAchievements(userId) {
   const snap = await getDocs(
     query(

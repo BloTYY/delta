@@ -1,30 +1,53 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LogIn, Send } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import { createSupportRequest } from '../services/firebase';
+import { sendSupportEmail, isEmailJsConfigured } from '../services/emailjs';
+import { EmptyState } from '../components/ui';
 import './Support.css';
 
 export default function Support() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const [orderNumber, setOrderNumber] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
   const [result, setResult] = useState({ type: '', text: '' });
   const [lastSent, setLastSent] = useState({ orderNumber: '', message: '' });
+
+  if (authLoading) {
+    return (
+      <div className="support">
+        <div className="container">
+          <EmptyState
+            icon="alert"
+            title="Проверка авторизации..."
+            description=""
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return (
       <div className="support">
         <div className="container">
-          <div className="empty-state">
-            <div className="empty-icon">🔒</div>
-            <h2>Нужно войти</h2>
-            <p>Чтобы оставить обращение, пожалуйста войдите в аккаунт.</p>
-            <button type="button" className="btn-primary" onClick={() => navigate('/login')}>
-              Войти
-            </button>
-          </div>
+          <EmptyState
+            icon="alert"
+            title="Нужно войти"
+            description="Чтобы оставить обращение, пожалуйста войдите в аккаунт."
+            action={
+              <button type="button" className="btn-primary" onClick={() => navigate('/login')}>
+                <LogIn size={16} />
+                Войти
+              </button>
+            }
+          />
         </div>
       </div>
     );
@@ -45,7 +68,7 @@ export default function Support() {
       setLastSent({ orderNumber: orderNumber.trim(), message: trimmedMessage });
       setMessage('');
       setOrderNumber('');
-      setResult({ type: 'success', text: 'Обращение сохранено. Нажмите “Отправить на почту”, чтобы отправить письмо.' });
+      setResult({ type: 'success', text: 'Обращение сохранено. Вы можете отправить его на почту поддержки.' });
     } catch (err) {
       setResult({ type: 'error', text: err?.message || 'Ошибка отправки обращения' });
     } finally {
@@ -53,28 +76,38 @@ export default function Support() {
     }
   };
 
-  const buildMailto = () => {
-    const to = 'lackyneon228@gmail.com';
-    const subject = encodeURIComponent('Обращение в поддержку — Дельта');
-    const body = encodeURIComponent(
-      [
-        `UID: ${user.uid}`,
-        `Email: ${user.email}`,
-        lastSent.orderNumber ? `Номер заказа: ${lastSent.orderNumber}` : null,
-        '',
-        lastSent.message || '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    );
-    return `mailto:${to}?subject=${subject}&body=${body}`;
+  const handleSendEmail = async () => {
+    if (!lastSent.message) {
+      setResult({ type: 'error', text: 'Сначала сохраните обращение.' });
+      return;
+    }
+    if (!isEmailJsConfigured()) {
+      setResult({ type: 'error', text: 'EmailJS не настроен. Обратитесь к администратору.' });
+      return;
+    }
+    setEmailSending(true);
+    try {
+      await sendSupportEmail({
+        name: [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email,
+        email: user.email,
+        orderNumber: lastSent.orderNumber,
+        message: lastSent.message,
+      });
+      setResult({ type: 'success', text: 'Письмо успешно отправлено на почту поддержки.' });
+      addToast('Письмо отправлено', 'success');
+    } catch (err) {
+      setResult({ type: 'error', text: err?.message || 'Не удалось отправить письмо' });
+      addToast('Ошибка отправки письма', 'error');
+    } finally {
+      setEmailSending(false);
+    }
   };
 
   return (
     <div className="support">
       <div className="container">
         <div className="support-card">
-          <h1>Поддержка</h1>
+          <h1 className="page-header">Поддержка</h1>
           <p className="support-subtitle">Опишите проблему или вопрос — мы поможем.</p>
 
           <form onSubmit={handleSubmit} className="support-form">
@@ -107,15 +140,15 @@ export default function Support() {
               <button type="submit" className="btn-primary" disabled={sending}>
                 {sending ? 'Сохраняем...' : 'Сохранить обращение'}
               </button>
-              <a
+              <button
+                type="button"
                 className={`btn-secondary ${result.type === 'success' ? '' : 'btn-disabled'}`}
-                href={result.type === 'success' ? buildMailto() : undefined}
-                onClick={(e) => {
-                  if (result.type !== 'success') e.preventDefault();
-                }}
+                onClick={handleSendEmail}
+                disabled={emailSending || result.type !== 'success'}
               >
-                Отправить на почту
-              </a>
+                <Send size={16} />
+                {emailSending ? 'Отправка...' : 'Отправить на почту'}
+              </button>
             </div>
           </form>
         </div>
@@ -123,4 +156,3 @@ export default function Support() {
     </div>
   );
 }
-

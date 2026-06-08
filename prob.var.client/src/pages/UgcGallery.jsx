@@ -1,18 +1,26 @@
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, useRef, memo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Camera, Heart, MessageCircle, Trophy, Fish, X, Upload, Loader2, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import {
   addComment,
+  deleteComment,
   getActiveContests,
   getComments,
   getUgcPosts,
   getUserLikedPost,
   toggleLike as apiToggleLike,
+  createUgcPost,
 } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
+import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
 import './UgcGallery.css';
 
-function UgcPostCard({ post, user, onToggleLike }) {
+const UgcPostCard = memo(function UgcPostCard({ post, user, onToggleLike }) {
   const queryClient = useQueryClient();
+  const { addToast } = useToast();
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [addingComment, setAddingComment] = useState(false);
@@ -30,14 +38,16 @@ function UgcPostCard({ post, user, onToggleLike }) {
   });
 
   const displayName =
-    user?.firstName || user?.lastName ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() : user?.email || 'Пользователь';
+    user?.firstName || user?.lastName
+      ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()
+      : user?.email || 'Пользователь';
 
   const handleSubmitComment = async (e) => {
     e.preventDefault();
     const text = commentText.trim();
     if (!text) return;
     if (!user) {
-      alert('Необходимо войти в систему');
+      addToast('Необходимо войти в систему', 'warning');
       return;
     }
 
@@ -48,18 +58,39 @@ function UgcPostCard({ post, user, onToggleLike }) {
       setShowComments(true);
       queryClient.invalidateQueries({ queryKey: ['ugc-posts'] });
       queryClient.invalidateQueries({ queryKey: ['ugc-comments', post.id] });
+      addToast('Комментарий добавлен', 'success');
     } catch (err) {
       console.error('Ошибка при добавлении комментария:', err);
+      addToast('Не удалось добавить комментарий', 'error');
     } finally {
       setAddingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!user) return;
+    if (!window.confirm('Удалить комментарий?')) return;
+    try {
+      await deleteComment(post.id, commentId);
+      queryClient.invalidateQueries({ queryKey: ['ugc-posts'] });
+      queryClient.invalidateQueries({ queryKey: ['ugc-comments', post.id] });
+      addToast('Комментарий удалён', 'success');
+    } catch (err) {
+      console.error('Ошибка при удалении комментария:', err);
+      addToast('Не удалось удалить комментарий', 'error');
     }
   };
 
   return (
     <div className="gallery-item">
       <div className="gallery-image-wrapper">
-        <img src={post.imageUrl} alt={post.caption || 'Фото блюда'} />
-        {post.product && <div className="product-tag">🐟 {post.product.name}</div>}
+        <img src={post.imageUrl} alt={post.caption || 'Фото блюда'} loading="lazy" decoding="async" />
+        {post.product && (
+          <div className="product-tag">
+            <Fish size={14} />
+            {post.product.name}
+          </div>
+        )}
       </div>
 
       <div className="gallery-content">
@@ -70,12 +101,15 @@ function UgcPostCard({ post, user, onToggleLike }) {
             onClick={() => onToggleLike(post.id)}
             className={`like-btn ${liked ? 'active' : ''}`}
             type="button"
+            aria-label="Лайк"
           >
-            ❤️ {post.likesCount}
+            <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
+            <strong>{post.likesCount ?? 0}</strong>
           </button>
 
-          <button type="button" className="comments-toggle" onClick={() => setShowComments((v) => !v)}>
-            💬 {post.commentsCount}
+          <button type="button" className="comments-toggle" onClick={() => setShowComments((v) => !v)} aria-label="Комментарии">
+            <MessageCircle size={16} />
+            <strong>{post.commentsCount ?? 0}</strong>
           </button>
         </div>
 
@@ -101,20 +135,35 @@ function UgcPostCard({ post, user, onToggleLike }) {
           <div className="ugc-comments">
             <h3 className="ugc-comments-title">Комментарии</h3>
             {commentsLoading ? (
-              <p className="ugc-comments-loading">Загрузка комментариев...</p>
+              <Spinner size="sm" text="Загрузка комментариев..." />
             ) : comments.length === 0 ? (
               <p className="ugc-comments-empty">Пока нет комментариев.</p>
             ) : (
               <div className="ugc-comments-list">
                 {comments.map((c) => (
                   <div key={c.id} className="ugc-comment">
-                    <div className="ugc-comment-head">
-                      <span className="ugc-comment-author">{c.userDisplayName || 'Пользователь'}</span>
-                      <span className="ugc-comment-date">
-                        {c.createdAt ? new Date(c.createdAt).toLocaleDateString('ru-RU') : ''}
-                      </span>
+                    <div className="ugc-comment-avatar">
+                      {(c.userDisplayName || 'U').charAt(0).toUpperCase()}
                     </div>
-                    <div className="ugc-comment-text">{c.text}</div>
+                    <div className="ugc-comment-body">
+                      <div className="ugc-comment-head">
+                        <span className="ugc-comment-author">{c.userDisplayName || 'Пользователь'}</span>
+                        <span className="ugc-comment-date">
+                          {c.createdAt ? new Date(c.createdAt).toLocaleString('ru-RU') : ''}
+                        </span>
+                        {user?.uid && c.userId === user.uid && (
+                          <button
+                            type="button"
+                            className="ugc-comment-delete"
+                            onClick={() => handleDeleteComment(c.id)}
+                            title="Удалить комментарий"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                      <div className="ugc-comment-text">{c.text}</div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -137,16 +186,207 @@ function UgcPostCard({ post, user, onToggleLike }) {
       </div>
     </div>
   );
+});
+
+function UploadModal({ user, onClose, onSuccess }) {
+  const { addToast } = useToast();
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [caption, setCaption] = useState('');
+  const [tagsText, setTagsText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const displayName =
+    user?.firstName || user?.lastName
+      ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()
+      : user?.email || 'Пользователь';
+
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, []);
+
+  const processFile = (f) => {
+    if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      addToast('Пожалуйста, выберите изображение', 'warning');
+      return;
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      addToast('Максимальный размер файла — 5 МБ', 'warning');
+      return;
+    }
+    setFile(f);
+    const reader = new FileReader();
+    reader.onload = (ev) => setPreview(ev.target.result);
+    reader.readAsDataURL(f);
+  };
+
+  const handleFileChange = (e) => {
+    processFile(e.target.files?.[0]);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    processFile(e.dataTransfer.files?.[0]);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!file) {
+      addToast('Выберите фото', 'warning');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const tags = tagsText
+        .split(/[,\s#]+/)
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
+      await createUgcPost({
+        userId: user.uid,
+        userDisplayName: displayName,
+        caption,
+        file,
+        tags,
+      });
+      addToast('Публикация отправлена на модерацию', 'success');
+      onSuccess();
+      onClose();
+    } catch (err) {
+      console.error('Upload error:', err);
+      addToast(err?.message || 'Не удалось опубликовать. Проверьте подключение и права доступа.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return createPortal(
+    <div className="ugc-modal-overlay" onClick={onClose}>
+      <div className="ugc-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="ugc-modal-header">
+          <h3>Добавить публикацию</h3>
+          <button type="button" className="ugc-modal-close" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <form className="ugc-upload-form" onSubmit={handleSubmit}>
+          <div
+            className={`ugc-upload-dropzone ${isDragOver ? 'ugc-upload-dropzone--over' : ''}`}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+          >
+            {preview ? (
+              <img src={preview} alt="Preview" className="ugc-upload-preview" />
+            ) : (
+              <div className="ugc-upload-placeholder">
+                <Upload size={32} />
+                <p>Нажмите или перетащите фото сюда</p>
+                <span>PNG, JPG до 5 МБ</span>
+              </div>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="ugc-upload-input"
+            />
+          </div>
+
+          <div className="field">
+            <textarea
+              id="ugc-caption"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder=" "
+              rows={3}
+              maxLength={500}
+            />
+            <label htmlFor="ugc-caption">Описание</label>
+          </div>
+
+          <div className="field">
+            <input
+              id="ugc-tags"
+              type="text"
+              value={tagsText}
+              onChange={(e) => setTagsText(e.target.value)}
+              placeholder=" "
+            />
+            <label htmlFor="ugc-tags">Теги (через запятую)</label>
+          </div>
+
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={submitting || !file}
+          >
+            {submitting ? (
+              <>
+                <Loader2 size={16} className="spin" /> Публикация...
+              </>
+            ) : (
+              'Опубликовать'
+            )}
+          </button>
+        </form>
+      </div>
+    </div>,
+    document.body
+  );
 }
 
 export default function UgcGallery() {
   const { user } = useAuth();
+  const { addToast } = useToast();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const { data: posts, isLoading } = useQuery({
-    queryKey: ['ugc-posts', page],
-    queryFn: () => getUgcPosts(page, 20),
+  const [showUpload, setShowUpload] = useState(false);
+
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: ['ugc-posts'],
+    queryFn: ({ pageParam }) => getUgcPosts(pageParam, 20),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length === 20 ? allPages.length + 1 : undefined,
   });
+
+  const posts = data?.pages.flatMap((p) => p) ?? [];
+
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const loadMoreRef = useIntersectionObserver(loadMore);
 
   const { data: contests } = useQuery({
     queryKey: ['contests'],
@@ -155,7 +395,7 @@ export default function UgcGallery() {
 
   const toggleLike = async (postId) => {
     if (!user) {
-      alert('Необходимо войти в систему');
+      addToast('Необходимо войти в систему', 'warning');
       return;
     }
     try {
@@ -164,30 +404,63 @@ export default function UgcGallery() {
       queryClient.invalidateQueries({ queryKey: ['ugc-liked'] });
     } catch (error) {
       console.error('Ошибка при лайке:', error);
+      addToast('Не удалось поставить лайк', 'error');
     }
   };
 
-  if (isLoading) return <div className="loading">Загрузка...</div>;
+  const handleUploadSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ['ugc-posts'] });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="ugc-gallery">
+        <div className="container">
+          <Spinner text="Загрузка галереи..." />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ugc-gallery">
       <div className="container">
-        <h1>Галерея вкуса</h1>
-        <p className="subtitle">Делитесь фотографиями ваших блюд из наших продуктов</p>
-        
+        <div className="ugc-gallery__header">
+          <div>
+            <h1 className="page-header">Галерея вкуса</h1>
+            <p className="subtitle">Делитесь фотографиями ваших блюд из наших продуктов</p>
+          </div>
+          {user && (
+            <button
+              type="button"
+              className="btn-primary ugc-upload-btn"
+              onClick={() => setShowUpload(true)}
+            >
+              <Camera size={18} />
+              Добавить фото
+            </button>
+          )}
+        </div>
+
         <div className="gallery-stats">
           <div className="stat-card">
-            <div className="stat-icon">📸</div>
+            <div className="stat-icon">
+              <Camera size={22} />
+            </div>
             <div className="stat-value">{posts?.length || 0}</div>
             <div className="stat-label">Фото</div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon">❤️</div>
+            <div className="stat-icon">
+              <Heart size={22} />
+            </div>
             <div className="stat-value">{posts?.reduce((sum, p) => sum + (p.likesCount || 0), 0) || 0}</div>
             <div className="stat-label">Лайков</div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon">💬</div>
+            <div className="stat-icon">
+              <MessageCircle size={22} />
+            </div>
             <div className="stat-value">{posts?.reduce((sum, p) => sum + (p.commentsCount || 0), 0) || 0}</div>
             <div className="stat-label">Комментариев</div>
           </div>
@@ -197,10 +470,12 @@ export default function UgcGallery() {
           <div className="contests-section">
             <h2>Активные конкурсы</h2>
             <div className="contests-grid">
-              {contests.map(contest => (
+              {contests.map((contest) => (
                 <div key={contest.id} className="contest-card">
                   <div className="contest-header">
-                    <div className="contest-icon">🏆</div>
+                    <div className="contest-icon">
+                      <Trophy size={24} />
+                    </div>
                     <h3>{contest.title}</h3>
                   </div>
                   {contest.description && (
@@ -220,13 +495,13 @@ export default function UgcGallery() {
                       <strong>Приз:</strong> {contest.prizeDescription}
                     </div>
                   )}
-                  <button className="contest-btn">Участвовать</button>
+                  <button className="btn-primary contest-btn">Участвовать</button>
                 </div>
               ))}
             </div>
           </div>
         )}
-        
+
         {posts && posts.length > 0 ? (
           <>
             <div className="gallery-grid">
@@ -234,24 +509,31 @@ export default function UgcGallery() {
                 <UgcPostCard key={post.id} post={post} user={user} onToggleLike={toggleLike} />
               ))}
             </div>
-            {posts.length >= 20 && (
-              <div className="load-more">
-                <button className="btn-primary">Загрузить еще</button>
+            {hasNextPage && (
+              <div ref={loadMoreRef} className="load-more">
+                {isFetchingNextPage ? <Spinner size="sm" text="Загрузка..." /> : <span className="load-more-hint">Прокрутите для загрузки</span>}
               </div>
             )}
           </>
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">📷</div>
-            <h2>Пока нет публикаций</h2>
-            <p>Будьте первым, кто поделится фото своего блюда!</p>
-            {user && (
-              <button className="btn-primary">Добавить фото</button>
+          <EmptyState
+            icon="image"
+            title="Пока нет публикаций"
+            description="Будьте первым, кто поделится фото своего блюда!"
+            action={user && (
+              <button className="btn-primary" onClick={() => setShowUpload(true)}>Добавить фото</button>
             )}
-          </div>
+          />
         )}
       </div>
+
+      {showUpload && user && (
+        <UploadModal
+          user={user}
+          onClose={() => setShowUpload(false)}
+          onSuccess={handleUploadSuccess}
+        />
+      )}
     </div>
   );
 }
-

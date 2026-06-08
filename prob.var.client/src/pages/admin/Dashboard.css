@@ -12,6 +12,90 @@
   margin-bottom: 2rem;
 }
 
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  background: var(--bg-primary);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow);
+}
+
+.admin-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  border: none;
+  cursor: pointer;
+  background: var(--gradient-primary);
+  color: white;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s, box-shadow 0.25s;
+  box-shadow: var(--shadow-soft);
+}
+
+.admin-action-btn:hover:not(:disabled) {
+  filter: brightness(1.06) saturate(1.05);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.admin-action-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.admin-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.admin-action-btn--danger {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 1px 2px rgba(239, 68, 68, 0.04), 0 2px 8px rgba(239, 68, 68, 0.04);
+}
+
+.admin-action-btn--danger:hover:not(:disabled) {
+  box-shadow: 0 4px 8px rgba(239, 68, 68, 0.04), 0 12px 32px rgba(239, 68, 68, 0.08);
+}
+
+.admin-report-loading {
+  margin-bottom: 2rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.admin-section--report {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.85) 100%);
+  padding: 1.5rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .admin-section--report {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.98) 0%, rgba(21, 30, 50, 0.95) 100%);
+  border-color: var(--border-color);
+}
+
+@media (max-width: 768px) {
+  .admin-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-action-btn {
+    justify-content: center;
+  }
+}
+
 .admin-header h1 {
   margin-bottom: 0.5rem;
 }
@@ -84,6 +168,12 @@
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.status-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .status-name {
@@ -96,15 +186,42 @@
   color: var(--primary);
 }
 
+.status-badge.status-dot--pending {
+  background: #fef3c7;
+  border-color: #fde68a;
+}
+
+.status-badge.status-dot--confirmed {
+  background: #dbeafe;
+  border-color: #bfdbfe;
+}
+
+.status-badge.status-dot--shipped {
+  background: #e0e7ff;
+  border-color: #c7d2fe;
+}
+
+.status-badge.status-dot--delivered {
+  background: #d1fae5;
+  border-color: #a7f3d0;
+}
+
+.status-badge.status-dot--cancelled {
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
 .admin-table-wrap {
   overflow-x: auto;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
+  background: var(--bg-primary);
 }
 
 .admin-order-link {
   color: var(--primary);
   text-decoration: none;
+  font-weight: 600;
 }
 
 .admin-order-link:hover {
@@ -116,6 +233,7 @@
   font-size: 0.875rem;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
+  background: var(--bg-primary);
 }
 
 .admin-select-inline:focus {
@@ -175,12 +293,26 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
   text-align: center;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.2s;
+  border: 1px solid var(--border-subtle);
+  transition: box-shadow 0.2s, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .metric-card:hover {
   box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+.metric-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(236, 254, 255, 0.9), rgba(224, 231, 255, 0.85));
+  color: var(--primary);
+  margin-bottom: 0.75rem;
+  box-shadow: var(--shadow);
 }
 
 .metric-card h3 {
@@ -191,8 +323,9 @@
 
 .metric-value {
   font-size: 2rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--primary);
+  letter-spacing: -0.02em;
 }
 
 .section {
@@ -201,12 +334,13 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
   margin-bottom: 2rem;
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.9375rem;
 }
 
 .data-table th,
@@ -220,8 +354,85 @@
   background: var(--bg-secondary);
   font-weight: 600;
   color: var(--text-primary);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.data-table tbody tr {
+  transition: background 0.15s ease;
 }
 
 .data-table tr:hover td {
-  background: var(--bg-secondary);
+  background: rgba(8, 145, 178, 0.04);
+}
+
+@media (max-width: 768px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .metrics-grid--compact {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .metric-card {
+    padding: 1.25rem;
+  }
+
+  .metric-value {
+    font-size: 1.5rem;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 0.75rem;
+  }
+}
+
+/* Enhanced metric cards with subtle gradients */
+.metric-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--gradient-primary);
+  opacity: 0.6;
+}
+
+.metric-card:hover::before {
+  opacity: 1;
+}
+
+/* Enhanced status badges with icons alignment */
+.status-badge {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.status-name {
+  text-transform: capitalize;
+}
+
+/* Improved table hover */
+.data-table tbody tr {
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.data-table tbody tr:hover {
+  transform: scale(1.002);
+}
+
+/* Smooth scrollbar for tables */
+.admin-table-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) var(--bg-secondary);
 }

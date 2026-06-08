@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { ArrowRight } from 'lucide-react';
 import LoadMoreButton from '../components/LoadMoreButton';
 import { getPublishedBlogPostsPage, BLOG_PAGE_SIZE } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './Blog.css';
 
 export default function Blog() {
@@ -17,18 +19,18 @@ export default function Blog() {
   return (
     <div className="blog">
       <div className="container">
-        <h1>Блог</h1>
+        <h1 className="page-header">Блог</h1>
         {isLoading ? (
-          <div className="loading">Загрузка…</div>
+          <Spinner text="Загрузка статей..." />
         ) : posts.length === 0 ? (
-          <p>Пока нет опубликованных статей.</p>
+          <EmptyState icon="search" title="Пока нет опубликованных статей" description="Загляните позже — новые материалы появятся совсем скоро." />
         ) : (
           <>
             <div className="blog-posts">
               {posts.map((post) => (
                 <article key={post.id} className="blog-post">
                   <div className="post-image">
-                    <img src={post.image || post.imageUrl} alt={post.title} />
+                    <img decoding="async" src={post.image || post.imageUrl} alt={post.title} loading="lazy" />
                     <span className="post-category">{post.category}</span>
                   </div>
                   <div className="post-content">
@@ -36,7 +38,7 @@ export default function Blog() {
                     <p className="post-date">{post.date}</p>
                     <p className="post-excerpt">{post.excerpt}</p>
                     <Link to={`/blog/${post.id}`} className="read-more">
-                      Читать далее →
+                      Читать далее <ArrowRight size={14} />
                     </Link>
                   </div>
                 </article>

@@ -1,5 +1,5 @@
 import { db } from '../../firebase';
-import { getDoc, setDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { getDoc, doc } from 'firebase/firestore';
 
 const ts = (v) => (v?.toDate?.()?.toISOString?.() ?? v);
 
@@ -26,12 +26,4 @@ export async function getUserProgress(uid) {
     lastUpdatedAt,
     progressPercent,
   };
-}
-
-export async function setUserProgress(uid, data) {
-  await setDoc(
-    doc(db, 'userProgress', uid),
-    { ...data, lastUpdatedAt: serverTimestamp() },
-    { merge: true }
-  );
 }

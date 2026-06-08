@@ -1,8 +1,16 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Package, Truck, Store, Mail, Phone } from 'lucide-react';
 import AboutSectionShell from '../components/AboutSectionShell';
 import LoadMoreButton from '../components/LoadMoreButton';
 import { getPartnershipsPage, INFO_PAGE_SIZE } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './Partnership.css';
+
+const partnershipTypes = [
+  { icon: Package, title: 'Оптовые поставки', desc: 'Специальные условия для оптовых покупателей. Гибкая система скидок и индивидуальные условия оплаты.' },
+  { icon: Truck, title: 'Дистрибьюторство', desc: 'Станьте официальным дистрибьютором нашей продукции в вашем регионе. Поддержка и обучение.' },
+  { icon: Store, title: 'Франчайзинг', desc: 'Откройте магазин под брендом «Дельта» в вашем городе. Готовая бизнес-модель и полная поддержка.' },
+];
 
 export default function Partnership() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, error } =
@@ -27,7 +35,7 @@ export default function Partnership() {
             <p className="empty-subtitle">{error?.message || 'Проверьте правила Firestore и наличие данных.'}</p>
           </div>
         ) : isLoading ? (
-          <div className="loading">Загрузка информации…</div>
+          <Spinner text="Загрузка информации..." />
         ) : partnerships.length > 0 ? (
           <>
             <div className="partnerships-list">
@@ -70,12 +78,14 @@ export default function Partnership() {
                       <div className="contact-info">
                         {item.contactEmail && (
                           <a href={`mailto:${item.contactEmail}`} className="contact-link">
-                            📧 {item.contactEmail}
+                            <Mail size={16} />
+                            {item.contactEmail}
                           </a>
                         )}
                         {item.contactPhone && (
                           <a href={`tel:${item.contactPhone}`} className="contact-link">
-                            📞 {item.contactPhone}
+                            <Phone size={16} />
+                            {item.contactPhone}
                           </a>
                         )}
                       </div>
@@ -92,39 +102,25 @@ export default function Partnership() {
             />
           </>
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">🤝</div>
-            <p>Информация о программах сотрудничества скоро появится</p>
-          </div>
+          <EmptyState
+            icon="search"
+            title="Информация о программах сотрудничества скоро появится"
+            description="Загляните позже — мы обновляем раздел."
+          />
         )}
 
         <section className="partnership-types">
           <h2>Виды сотрудничества</h2>
           <div className="types-grid">
-            <div className="type-card">
-              <div className="type-icon">📦</div>
-              <h3>Оптовые поставки</h3>
-              <p>
-                Специальные условия для оптовых покупателей. Гибкая система скидок и индивидуальные
-                условия оплаты.
-              </p>
-            </div>
-            <div className="type-card">
-              <div className="type-icon">🚚</div>
-              <h3>Дистрибьюторство</h3>
-              <p>
-                Станьте официальным дистрибьютором нашей продукции в вашем регионе. Поддержка и
-                обучение.
-              </p>
-            </div>
-            <div className="type-card">
-              <div className="type-icon">🏪</div>
-              <h3>Франчайзинг</h3>
-              <p>
-                Откройте магазин под брендом «Дельта» в вашем городе. Готовая бизнес-модель и полная
-                поддержка.
-              </p>
-            </div>
+            {partnershipTypes.map((t) => (
+              <div key={t.title} className="type-card">
+                <div className="type-icon">
+                  <t.icon size={28} strokeWidth={1.5} />
+                </div>
+                <h3>{t.title}</h3>
+                <p>{t.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
       </div>

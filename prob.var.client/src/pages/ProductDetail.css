@@ -22,7 +22,7 @@
   width: 100%;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .outofstock-placeholder {
@@ -79,7 +79,7 @@
   border-radius: var(--radius-xl);
   font-size: 0.9rem;
   box-shadow: var(--shadow);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .price-section {
@@ -136,26 +136,31 @@
 }
 
 .quantity-selector button {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: var(--bg-primary);
+  width: 36px;
+  height: 36px;
+  background: var(--bg-secondary);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition: box-shadow 0.2s, background 0.15s;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s, background 0.15s, transform 0.1s;
+  flex-shrink: 0;
 }
 
 .quantity-selector button:hover {
-  background: var(--bg-secondary);
+  background: var(--bg-hover);
   box-shadow: var(--shadow-md);
+  transform: scale(1.05);
+}
+
+.quantity-selector button:active {
+  transform: scale(0.95);
 }
 
 .btn-add-to-cart {
@@ -177,4 +182,38 @@
   .product-content {
     grid-template-columns: 1fr;
   }
+}
+
+.btn-compare {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: all 0.2s ease;
+}
+
+.btn-compare:hover {
+  background: var(--primary-pale);
+  color: var(--primary);
+  border-color: rgba(8, 145, 178, 0.3);
+  transform: translateY(-1px);
+}
+
+.btn-compare.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.btn-compare.active:hover {
+  filter: brightness(1.08);
 }

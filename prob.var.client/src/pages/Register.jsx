@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import './Register.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,6 +19,7 @@ export default function Register() {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { register } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
 
   const trimmedEmail = formData.email.trim().toLowerCase();
@@ -74,14 +76,19 @@ export default function Register() {
       confirmPassword: true,
     });
     setSubmitError('');
-    if (!isFormValid) return;
+    if (!isFormValid) {
+      addToast('Проверьте правильность заполнения полей', 'warning');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const result = await register(trimmedEmail, password, trimmedFirstName, trimmedLastName);
       if (result.success) {
+        addToast('Аккаунт создан! Добро пожаловать.', 'success');
         navigate('/');
       } else {
         setSubmitError(result.error);
+        addToast(result.error, 'error');
       }
     } finally {
       setIsSubmitting(false);
@@ -94,13 +101,12 @@ export default function Register() {
         <div className="register-form">
           <h1>Создание аккаунта</h1>
           <p className="register-subtitle">Укажите данные, чтобы оформлять и отслеживать заказы.</p>
-          {submitError && <div className="error">{submitError}</div>}
           <form onSubmit={handleSubmit}>
-            <label>
-              <span>Имя</span>
+            <div className="field">
               <input
+                id="reg-firstName"
                 type="text"
-                placeholder="Иван"
+                placeholder=" "
                 value={formData.firstName}
                 onChange={(e) => setFormData({ ...formData, firstName: e.target.value.slice(0, 50) })}
                 onBlur={() => setTouched((prev) => ({ ...prev, firstName: true }))}
@@ -108,13 +114,14 @@ export default function Register() {
                 maxLength={50}
                 required
               />
-              {touched.firstName && errors.firstName && <small className="field-error">{errors.firstName}</small>}
-            </label>
-            <label>
-              <span>Фамилия</span>
+              <label htmlFor="reg-firstName">Имя</label>
+              {touched.firstName && errors.firstName && <div className="field__error">{errors.firstName}</div>}
+            </div>
+            <div className="field">
               <input
+                id="reg-lastName"
                 type="text"
-                placeholder="Иванов"
+                placeholder=" "
                 value={formData.lastName}
                 onChange={(e) => setFormData({ ...formData, lastName: e.target.value.slice(0, 50) })}
                 onBlur={() => setTouched((prev) => ({ ...prev, lastName: true }))}
@@ -122,13 +129,14 @@ export default function Register() {
                 maxLength={50}
                 required
               />
-              {touched.lastName && errors.lastName && <small className="field-error">{errors.lastName}</small>}
-            </label>
-            <label>
-              <span>Email</span>
+              <label htmlFor="reg-lastName">Фамилия</label>
+              {touched.lastName && errors.lastName && <div className="field__error">{errors.lastName}</div>}
+            </div>
+            <div className="field">
               <input
+                id="reg-email"
                 type="email"
-                placeholder="name@example.com"
+                placeholder=" "
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
@@ -136,13 +144,14 @@ export default function Register() {
                 maxLength={254}
                 required
               />
-              {touched.email && errors.email && <small className="field-error">{errors.email}</small>}
-            </label>
-            <label>
-              <span>Пароль</span>
+              <label htmlFor="reg-email">Email</label>
+              {touched.email && errors.email && <div className="field__error">{errors.email}</div>}
+            </div>
+            <div className="field">
               <input
+                id="reg-password"
                 type="password"
-                placeholder="Минимум 8 символов"
+                placeholder=" "
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
@@ -151,13 +160,14 @@ export default function Register() {
                 minLength={8}
                 maxLength={128}
               />
-              {touched.password && errors.password && <small className="field-error">{errors.password}</small>}
-            </label>
-            <label>
-              <span>Повторите пароль</span>
+              <label htmlFor="reg-password">Пароль</label>
+              {touched.password && errors.password && <div className="field__error">{errors.password}</div>}
+            </div>
+            <div className="field">
               <input
+                id="reg-confirm"
                 type="password"
-                placeholder="Введите пароль еще раз"
+                placeholder=" "
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                 onBlur={() => setTouched((prev) => ({ ...prev, confirmPassword: true }))}
@@ -166,10 +176,11 @@ export default function Register() {
                 minLength={8}
                 maxLength={128}
               />
+              <label htmlFor="reg-confirm">Повторите пароль</label>
               {touched.confirmPassword && errors.confirmPassword && (
-                <small className="field-error">{errors.confirmPassword}</small>
+                <div className="field__error">{errors.confirmPassword}</div>
               )}
-            </label>
+            </div>
             <div className="register-password-hint">
               Пароль: минимум 8 символов, заглавная и строчная буква, минимум одна цифра.
             </div>

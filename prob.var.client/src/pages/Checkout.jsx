@@ -1,27 +1,40 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CreditCard, Smartphone } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import { createOrder } from '../services/firebase';
-import DeliveryPointPicker from '../components/DeliveryPointPicker';
+import { Spinner, EmptyState } from '../components/ui';
+
+const DeliveryPointPicker = lazy(() => import('../components/DeliveryPointPicker'));
 import './Checkout.css';
 
 export default function Checkout() {
   const { user, loading: authLoading } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const [cart, setCart] = useState([]);
   const [formData, setFormData] = useState({
     deliveryAddress: '',
     deliveryCity: '',
     deliveryPostalCode: '',
-    paymentMethod: 'card', // предпочтение: card | sbp (фиксируется в заказе)
+    paymentMethod: 'card',
   });
   const [deliveryPin, setDeliveryPin] = useState(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const savedCart = localStorage.getItem('cart');
-    if (savedCart) {
-      setCart(JSON.parse(savedCart));
+    try {
+      const savedCart = localStorage.getItem('cart');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) {
+          setCart(parsed);
+        }
+      }
+    } catch {
+      localStorage.removeItem('cart');
+      setCart([]);
     }
   }, []);
 
@@ -40,7 +53,7 @@ export default function Checkout() {
     return (
       <div className="checkout">
         <div className="container">
-          <div className="loading">Загрузка...</div>
+          <Spinner />
         </div>
       </div>
     );
@@ -55,11 +68,11 @@ export default function Checkout() {
     return (
       <div className="checkout">
         <div className="container">
-          <div className="info-card">
-            <div className="empty-icon">🛒</div>
-            <h2>Корзина пуста</h2>
-            <p>Добавьте товары в корзину перед оформлением заказа.</p>
-          </div>
+          <EmptyState
+            icon="cart"
+            title="Корзина пуста"
+            description="Добавьте товары в корзину перед оформлением заказа."
+          />
         </div>
       </div>
     );
@@ -77,15 +90,15 @@ export default function Checkout() {
     const city = formData.deliveryCity?.trim() || '';
     const postal = formData.deliveryPostalCode?.trim() || '';
     if (!addr || addr.length < 5) {
-      alert('Укажите полный адрес (не менее 5 символов)');
+      addToast('Укажите полный адрес (не менее 5 символов)', 'warning');
       return;
     }
     if (!city || city.length < 2) {
-      alert('Укажите город');
+      addToast('Укажите город', 'warning');
       return;
     }
     if (!/^\d{6}$/.test(postal)) {
-      alert('Почтовый индекс должен содержать 6 цифр');
+      addToast('Почтовый индекс должен содержать 6 цифр', 'warning');
       return;
     }
     if (
@@ -95,7 +108,7 @@ export default function Checkout() {
       !Number.isFinite(deliveryPin.lat) ||
       !Number.isFinite(deliveryPin.lng)
     ) {
-      alert('Укажите точку доставки на карте (нажмите на нужное место)');
+      addToast('Укажите точку доставки на карте', 'warning');
       return;
     }
     setLoading(true);
@@ -113,9 +126,10 @@ export default function Checkout() {
         deliveryLongitude: deliveryPin.lng,
       });
       localStorage.removeItem('cart');
+      window.dispatchEvent(new Event('cart-change'));
       navigate(`/order/${orderId}`);
     } catch (error) {
-      alert('Ошибка при оформлении заказа: ' + (error?.message ?? error));
+      addToast('Ошибка при оформлении заказа: ' + (error?.message ?? error), 'error');
     } finally {
       setLoading(false);
     }
@@ -124,7 +138,7 @@ export default function Checkout() {
   return (
     <div className="checkout">
       <div className="container">
-        <h1>Оформление заказа</h1>
+        <h1 className="page-header">Оформление заказа</h1>
         <div className="checkout-content">
           <form onSubmit={handleSubmit} className="checkout-form">
             <h2>Адрес доставки</h2>
@@ -133,42 +147,51 @@ export default function Checkout() {
               отредактируйте поля ниже.
             </p>
 
-            <DeliveryPointPicker
-              value={deliveryPin}
-              onChange={setDeliveryPin}
-              onGeocodedFields={applyGeocodedAddress}
-            />
+            <Suspense fallback={<Spinner size="sm" text="Загрузка карты..." />}>
+              <DeliveryPointPicker
+                value={deliveryPin}
+                onChange={setDeliveryPin}
+                onGeocodedFields={applyGeocodedAddress}
+              />
+            </Suspense>
 
             <h3 className="checkout-address-subtitle">Детали адреса</h3>
-            <input
-              type="text"
-              placeholder="Адрес"
-              value={formData.deliveryAddress}
-              onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
-              required
-            />
-            <input
-              type="text"
-              placeholder="Город"
-              value={formData.deliveryCity}
-              onChange={(e) => setFormData({ ...formData, deliveryCity: e.target.value })}
-              required
-            />
-            <input
-              type="text"
-              placeholder="Почтовый индекс (6 цифр)"
-              value={formData.deliveryPostalCode}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  deliveryPostalCode: e.target.value.replace(/\D/g, '').slice(0, 6),
-                })
-              }
-              required
-              maxLength={6}
-              pattern="\d{6}"
-              title="Введите 6 цифр"
-            />
+            <div className="field">
+              <input
+                id="checkout-address"
+                type="text"
+                placeholder=" "
+                value={formData.deliveryAddress}
+                readOnly
+                required
+              />
+              <label htmlFor="checkout-address">Адрес доставки</label>
+            </div>
+            <div className="field">
+              <input
+                id="checkout-city"
+                type="text"
+                placeholder=" "
+                value={formData.deliveryCity}
+                readOnly
+                required
+              />
+              <label htmlFor="checkout-city">Город</label>
+            </div>
+            <div className="field">
+              <input
+                id="checkout-postal"
+                type="text"
+                placeholder=" "
+                value={formData.deliveryPostalCode}
+                readOnly
+                required
+                maxLength={6}
+                pattern="\d{6}"
+                title="Введите 6 цифр"
+              />
+              <label htmlFor="checkout-postal">Почтовый индекс (6 цифр)</label>
+            </div>
 
             <h2>Предпочитаемый способ оплаты</h2>
             <p className="checkout-payment-hint">
@@ -184,6 +207,7 @@ export default function Checkout() {
                   checked={formData.paymentMethod === 'card'}
                   onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
                 />
+                <CreditCard size={20} />
                 <span>Банковская карта (Visa, Mastercard, МИР)</span>
               </label>
               <label className={`payment-method ${formData.paymentMethod === 'sbp' ? 'selected' : ''}`}>
@@ -194,11 +218,12 @@ export default function Checkout() {
                   checked={formData.paymentMethod === 'sbp'}
                   onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
                 />
+                <Smartphone size={20} />
                 <span>СБП — оплата через приложение банка</span>
               </label>
             </div>
 
-            <button type="submit" disabled={loading} className="btn-submit">
+            <button type="submit" disabled={loading} className="btn-primary btn-submit">
               {loading ? 'Оформление...' : 'Оформить заказ'}
             </button>
           </form>

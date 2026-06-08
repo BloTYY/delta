@@ -1,141 +1,216 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getAdminStats, updateOrderAdmin } from '../../services/firebase/admin';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  TrendingUp,
+  ShoppingBag,
+  BarChart3,
+  Box,
+  Tag,
+  FileText,
+  Users,
+  Trash2,
+  Calendar,
+  CalendarDays,
+} from 'lucide-react';
+import {
+  getAdminStats,
+  calculateReportForMonth,
+  calculateReportForYear,
+} from '../../services/firebase/admin';
+import { Spinner } from '../../components/ui';
 import './Dashboard.css';
 
-const ORDER_STATUSES = ['Pending', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
+const salesMetrics = [
+  { key: 'totalRevenue', label: 'Выручка', icon: TrendingUp },
+  { key: 'totalOrders', label: 'Заказов', icon: ShoppingBag },
+  { key: 'averageOrderValue', label: 'Средний чек', icon: BarChart3 },
+];
+
+const catalogMetrics = [
+  { key: 'productsCount', label: 'Товаров в каталоге', icon: Box },
+  { key: 'promotions', label: 'Акций', icon: Tag, path: 'counts' },
+  { key: 'blogPosts', label: 'Статей в блоге', icon: FileText, path: 'counts' },
+  { key: 'ugcPosts', label: 'UGC постов', icon: Users, path: 'counts' },
+];
 
 export default function AdminInfo() {
-  const queryClient = useQueryClient();
   const { data: dashboard, isLoading } = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: getAdminStats,
+    staleTime: 2 * 60 * 1000,
   });
 
-  const updateOrder = useMutation({
-    mutationFn: ({ id, status }) => updateOrderAdmin(id, { status }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] }),
-  });
+  const [report, setReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportTitle, setReportTitle] = useState('');
 
-  if (isLoading) return <div className="container admin-loading">Загрузка…</div>;
+  const handleClearReport = () => {
+    setReport(null);
+    setReportTitle('');
+  };
+
+  const handleCalculateMonth = async () => {
+    setReportLoading(true);
+    try {
+      const data = await calculateReportForMonth();
+      const now = new Date();
+      const monthName = now.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      setReportTitle(`Отчет за ${monthName}`);
+      setReport(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const handleCalculateYear = async () => {
+    setReportLoading(true);
+    try {
+      const data = await calculateReportForYear();
+      const now = new Date();
+      setReportTitle(`Отчет за ${now.getFullYear()} год`);
+      setReport(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="container">
+        <Spinner text="Загрузка данных..." />
+      </div>
+    );
+  }
 
   const fmt = dashboard?.sales?.formatMoney ?? ((n) => (n ?? 0).toFixed(2) + ' ₽');
-  const fmtDate = dashboard?.formatDate ?? ((d) => d || '—');
 
   return (
     <div className="container">
       <div className="admin-header">
-        <h1>Вся информация</h1>
-        <p className="admin-hint">
-          Сводка по продажам, каталогу и заказам. Полное управление — в разделах выше.
-        </p>
+        <h1 className="page-header">Вся информация</h1>
+        <p className="admin-hint">Сводка по продажам, каталогу и контенту.</p>
       </div>
+
+      <div className="admin-actions">
+        <button
+          className="admin-action-btn admin-action-btn--danger"
+          onClick={handleClearReport}
+          disabled={!report || reportLoading}
+        >
+          <Trash2 size={18} />
+          Очистить отчет
+        </button>
+        <button
+          className="admin-action-btn"
+          onClick={handleCalculateMonth}
+          disabled={reportLoading}
+        >
+          <Calendar size={18} />
+          Рассчитать за месяц
+        </button>
+        <button
+          className="admin-action-btn"
+          onClick={handleCalculateYear}
+          disabled={reportLoading}
+        >
+          <CalendarDays size={18} />
+          Рассчитать за год
+        </button>
+      </div>
+
+      {reportLoading && (
+        <div className="admin-report-loading">
+          <Spinner text="Формирование отчета..." />
+        </div>
+      )}
+
+      {report && !reportLoading && (
+        <section className="admin-section admin-section--report">
+          <h2>{reportTitle}</h2>
+          <div className="metrics-grid">
+            {salesMetrics.map((m) => (
+              <div key={`report-${m.key}`} className="metric-card">
+                <div className="metric-card__icon">
+                  <m.icon size={24} strokeWidth={1.5} />
+                </div>
+                <h3>{m.label}</h3>
+                <p className={`metric-value ${m.key === 'totalRevenue' ? 'metric-value--primary' : ''}`}>
+                  {m.key === 'totalOrders'
+                    ? (report[m.key] ?? 0)
+                    : fmt(report[m.key])}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {report.topProducts?.length > 0 && (
+            <div className="admin-table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Товар</th>
+                    <th>Продано шт.</th>
+                    <th>Выручка</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.topProducts.map((product, idx) => (
+                    <tr key={product.id}>
+                      <td>{idx + 1}</td>
+                      <td>{product.name}</td>
+                      <td>{product.quantity}</td>
+                      <td>{fmt(product.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       {dashboard && (
         <div className="dashboard-content">
           <section className="admin-section">
             <h2>Продажи</h2>
             <div className="metrics-grid">
-              <div className="metric-card">
-                <h3>Выручка</h3>
-                <p className="metric-value metric-value--primary">{fmt(dashboard.sales?.totalRevenue)}</p>
-              </div>
-              <div className="metric-card">
-                <h3>Заказов</h3>
-                <p className="metric-value">{dashboard.sales?.totalOrders ?? 0}</p>
-              </div>
-              <div className="metric-card">
-                <h3>Средний чек</h3>
-                <p className="metric-value">{fmt(dashboard.sales?.averageOrderValue)}</p>
-              </div>
-            </div>
-          </section>
-
-          <section className="admin-section">
-            <h2>Каталог и контент</h2>
-            <div className="metrics-grid metrics-grid--compact">
-              <div className="metric-card metric-card--compact">
-                <h3>Товаров в каталоге</h3>
-                <p className="metric-value">{dashboard.productsCount ?? 0}</p>
-              </div>
-              <div className="metric-card metric-card--compact">
-                <h3>Категорий</h3>
-                <p className="metric-value">{dashboard.categoriesCount ?? 0}</p>
-              </div>
-              <div className="metric-card metric-card--compact">
-                <h3>Акций</h3>
-                <p className="metric-value">{dashboard.counts?.promotions ?? 0}</p>
-              </div>
-              <div className="metric-card metric-card--compact">
-                <h3>Статей в блоге</h3>
-                <p className="metric-value">{dashboard.counts?.blogPosts ?? 0}</p>
-              </div>
-              <div className="metric-card metric-card--compact">
-                <h3>UGC постов</h3>
-                <p className="metric-value">{dashboard.counts?.ugcPosts ?? 0}</p>
-              </div>
-            </div>
-            {dashboard.categories?.length > 0 && (
-              <div className="admin-categories">
-                <span className="admin-categories-label">Категории:</span>{' '}
-                {dashboard.categories.join(', ')}
-              </div>
-            )}
-          </section>
-
-          <section className="admin-section">
-            <h2>Заказы по статусу</h2>
-            <div className="status-grid">
-              {Object.entries(dashboard.statusCounts || {}).map(([status, count]) => (
-                <div key={status} className="status-badge">
-                  <span className="status-name">{status}</span>
-                  <span className="status-count">{count}</span>
+              {salesMetrics.map((m) => (
+                <div key={m.key} className="metric-card">
+                  <div className="metric-card__icon">
+                    <m.icon size={24} strokeWidth={1.5} />
+                  </div>
+                  <h3>{m.label}</h3>
+                  <p className={`metric-value ${m.key === 'totalRevenue' ? 'metric-value--primary' : ''}`}>
+                    {m.key === 'totalOrders'
+                      ? (dashboard.sales?.[m.key] ?? 0)
+                      : fmt(dashboard.sales?.[m.key])}
+                  </p>
                 </div>
               ))}
             </div>
           </section>
 
           <section className="admin-section">
-            <h2>Последние заказы</h2>
-            {dashboard.recentOrders?.length > 0 ? (
-              <div className="admin-table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Номер</th>
-                      <th>Дата</th>
-                      <th>Сумма</th>
-                      <th>Статус</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dashboard.recentOrders.map((o) => (
-                      <tr key={o.id}>
-                        <td>
-                          <Link to={`/order/${o.id}`} className="admin-order-link">{o.orderNumber}</Link>
-                        </td>
-                        <td>{fmtDate(o.createdAt)}</td>
-                        <td>{fmt(o.totalAmount)}</td>
-                        <td>
-                          <select
-                            value={o.status || 'Pending'}
-                            onChange={(e) => updateOrder.mutate({ id: o.id, status: e.target.value })}
-                            disabled={updateOrder.isPending}
-                            className="admin-select-inline"
-                          >
-                            {ORDER_STATUSES.map((s) => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="admin-empty">Заказов пока нет</p>
-            )}
+            <h2>Каталог и контент</h2>
+            <div className="metrics-grid metrics-grid--compact">
+              {catalogMetrics.map((m) => {
+                const value = m.path ? dashboard[m.path]?.[m.key] : dashboard[m.key];
+                return (
+                  <div key={m.key} className="metric-card metric-card--compact">
+                    <div className="metric-card__icon">
+                      <m.icon size={20} strokeWidth={1.5} />
+                    </div>
+                    <h3>{m.label}</h3>
+                    <p className="metric-value">{value ?? 0}</p>
+                  </div>
+                );
+              })}
+            </div>
           </section>
 
           {dashboard.topProducts?.length > 0 && (

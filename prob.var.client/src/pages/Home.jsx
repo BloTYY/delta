@@ -1,10 +1,22 @@
 import { Link } from 'react-router-dom';
+import { useParallax } from '../hooks/useParallax';
+import TiltCard from '../components/TiltCard';
 import { useQuery } from '@tanstack/react-query';
+import { Fish, Truck, Gamepad2, Camera, Award } from 'lucide-react';
 import { getProducts } from '../services/firebase';
+import { Skeleton } from '../components/ui';
 import './Home.css';
 
+const features = [
+  { icon: Truck, title: 'Доставка по России', desc: 'Быстрая доставка с отслеживанием на карте' },
+  { icon: Gamepad2, title: 'Рыбный квест', desc: 'Зарабатывайте баллы и получайте награды' },
+  { icon: Camera, title: 'Галерея вкуса', desc: 'Делитесь фото блюд и участвуйте в конкурсах' },
+  { icon: Award, title: 'Качество', desc: 'Сертифицированная продукция высшего качества' },
+];
+
 export default function Home() {
-  const { data } = useQuery({
+  const parallax = useParallax(12);
+  const { data, isLoading } = useQuery({
     queryKey: ['featured-products'],
     queryFn: () => getProducts({ pageSize: 6 }),
   });
@@ -42,9 +54,11 @@ export default function Home() {
               </div>
             </div>
             <div className="hero-visual">
-              <div className="hero-card">
+              <div className="hero-card" style={{ transform: `translate(${parallax.x}px, ${parallax.y}px)` }}>
                 <div className="hero-card-badge">Свежий улов</div>
-                <div className="hero-card-main">🐟</div>
+                <div className="hero-card-main">
+                  <Fish size={56} strokeWidth={1.5} />
+                </div>
                 <p>Подборка дня с лучшими предложениями по цене и качеству.</p>
               </div>
             </div>
@@ -55,59 +69,53 @@ export default function Home() {
       <section className="features">
         <div className="container">
           <div className="feature-grid">
-            <div className="feature-card">
-              <div className="feature-icon">🚚</div>
-              <h3>Доставка по России</h3>
-              <p>Быстрая доставка с отслеживанием на карте</p>
-            </div>
-            <div className="feature-card">
-              <div className="feature-icon">🎮</div>
-              <h3>Рыбный квест</h3>
-              <p>Зарабатывайте баллы и получайте награды</p>
-            </div>
-            <div className="feature-card">
-              <div className="feature-icon">📸</div>
-              <h3>Галерея вкуса</h3>
-              <p>Делитесь фото блюд и участвуйте в конкурсах</p>
-            </div>
-            <div className="feature-card">
-              <div className="feature-icon">⭐</div>
-              <h3>Качество</h3>
-              <p>Сертифицированная продукция высшего качества</p>
-            </div>
+            {features.map((f) => (
+              <div key={f.title} className="feature-card">
+                <div className="feature-icon">
+                  <f.icon size={32} strokeWidth={1.5} />
+                </div>
+                <h3>{f.title}</h3>
+                <p>{f.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {products && products.length > 0 && (
-        <section className="featured-products">
-          <div className="container">
-            <h2>Популярное</h2>
-            <div className="products-grid">
-              {products.map(product => (
-                <Link key={product.id} to={`/product/${product.id}`} className="product-card">
-                  {product.imageUrl && (
-                    <img src={product.imageUrl} alt={product.name} />
-                  )}
-                  <h3>{product.name}</h3>
-                  <div className="price">
-                    {product.discountPrice ? (
-                      <>
-                        <span className="old-price">{product.price} ₽</span>
-                        <span className="new-price">{product.discountPrice} ₽</span>
-                      </>
-                    ) : (
-                      <span>{product.price} ₽</span>
+      <section className="featured-products">
+        <div className="container">
+          <h2>Популярное</h2>
+          {isLoading ? (
+            <Skeleton variant="product-grid" count={6} />
+          ) : products.length > 0 ? (
+            <>
+              <div className="products-grid">
+                {products.map(product => (
+                  <TiltCard key={product.id} className="product-card" tiltAmount={5}>
+                  <Link to={`/product/${product.id}`} className="product-card__link">
+                    {product.imageUrl && (
+                      <img decoding="async" src={product.imageUrl} alt={product.name} loading="lazy" />
                     )}
-                  </div>
-                </Link>
-              ))}
-            </div>
-            <Link to="/catalog" className="btn-secondary">Все товары</Link>
-          </div>
-        </section>
-      )}
+                    <h3>{product.name}</h3>
+                    <div className="price">
+                      {product.discountPrice ? (
+                        <>
+                          <span className="old-price">{product.price} ₽</span>
+                          <span className="new-price">{product.discountPrice} ₽</span>
+                        </>
+                      ) : (
+                        <span>{product.price} ₽</span>
+                      )}
+                    </div>
+                  </Link>
+                  </TiltCard>
+                ))}
+              </div>
+              <Link to="/catalog" className="btn-secondary">Все товары</Link>
+            </>
+          ) : null}
+        </div>
+      </section>
     </div>
   );
 }
-

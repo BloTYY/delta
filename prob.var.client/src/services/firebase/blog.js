@@ -9,6 +9,10 @@ import {
   getDocs,
   getDoc,
   doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp,
 } from 'firebase/firestore';
 
 const ts = (v) => (v?.toDate?.()?.toISOString?.() ?? v);
@@ -30,6 +34,8 @@ function mapBlogPostDoc(d) {
 
 export const BLOG_PAGE_SIZE = 10;
 
+// ===================== Публичные функции =====================
+
 export async function getPublishedBlogPosts(limitCount = 50) {
   const snap = await getDocs(
     query(
@@ -42,10 +48,6 @@ export async function getPublishedBlogPosts(limitCount = 50) {
   return snap.docs.map(mapBlogPostDoc);
 }
 
-/**
- * @param {number} pageSize
- * @param {import('firebase/firestore').QueryDocumentSnapshot | null} cursorDoc
- */
 export async function getPublishedBlogPostsPage(pageSize = BLOG_PAGE_SIZE, cursorDoc = null) {
   const parts = [where('isPublished', '==', true), orderBy('publishedAt', 'desc')];
   if (cursorDoc) parts.push(startAfter(cursorDoc));
@@ -65,4 +67,68 @@ export async function getBlogPostById(id) {
     ...data,
     publishedAt: ts(data.publishedAt),
   };
+}
+
+// ===================== Admin функции =====================
+
+export async function createBlogPost({
+  title,
+  category,
+  excerpt,
+  content,
+  imageUrl,
+  isPublished = false,
+}) {
+  const now = serverTimestamp();
+  const data = {
+    title: title?.trim() || '',
+    category: category?.trim() || '',
+    excerpt: excerpt?.trim() || '',
+    content: content?.trim() || '',
+    imageUrl: imageUrl || '',
+    isPublished: Boolean(isPublished),
+    createdAt: now,
+    updatedAt: now,
+  };
+  if (isPublished) {
+    data.publishedAt = now;
+  }
+  const ref = await addDoc(collection(db, 'blogPosts'), data);
+  return { id: ref.id, ...data };
+}
+
+export async function updateBlogPost(id, updates) {
+  const ref = doc(db, 'blogPosts', id);
+  const payload = {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  };
+  if (updates.isPublished === true && !updates.publishedAt) {
+    payload.publishedAt = serverTimestamp();
+  }
+  if (updates.isPublished === false) {
+    payload.publishedAt = null;
+  }
+  await updateDoc(ref, payload);
+}
+
+export async function deleteBlogPost(id) {
+  await deleteDoc(doc(db, 'blogPosts', id));
+}
+
+export async function toggleBlogPostPublish(id, currentIsPublished) {
+  const ref = doc(db, 'blogPosts', id);
+  if (!currentIsPublished) {
+    await updateDoc(ref, {
+      isPublished: true,
+      publishedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    await updateDoc(ref, {
+      isPublished: false,
+      publishedAt: null,
+      updatedAt: serverTimestamp(),
+    });
+  }
 }

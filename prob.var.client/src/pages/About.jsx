@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CheckCircle, Truck, Gamepad2, Camera, Star, FileText, Fish, Trophy } from 'lucide-react';
 import AboutSectionShell from '../components/AboutSectionShell';
 import './About.css';
 
@@ -23,23 +24,23 @@ export default function About() {
             <h2>Почему выбирают нас</h2>
             <div className="features-list">
               <div className="feature-item">
-                <span className="feature-icon">✅</span>
+                <span className="feature-icon"><CheckCircle size={20} strokeWidth={2} /></span>
                 <span>Свежая продукция от проверенных поставщиков</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon">🚚</span>
+                <span className="feature-icon"><Truck size={20} strokeWidth={2} /></span>
                 <span>Быстрая доставка с отслеживанием на карте</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon">🎮</span>
+                <span className="feature-icon"><Gamepad2 size={20} strokeWidth={2} /></span>
                 <span>Система геймификации «Рыбный квест» с наградами</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon">📸</span>
+                <span className="feature-icon"><Camera size={20} strokeWidth={2} /></span>
                 <span>Галерея вкуса — делитесь фото блюд и участвуйте в конкурсах</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon">⭐</span>
+                <span className="feature-icon"><Star size={20} strokeWidth={2} /></span>
                 <span>Сертифицированная продукция</span>
               </div>
             </div>
@@ -50,17 +51,17 @@ export default function About() {
             <p>Все наши продукты проходят строгий контроль качества и имеют необходимые сертификаты.</p>
             <div className="certificates">
               <div className="certificate-card">
-                <div className="cert-icon">📜</div>
+                <div className="cert-icon"><FileText size={40} strokeWidth={1.5} /></div>
                 <h3>Сертификат качества</h3>
                 <p>ISO 9001:2015</p>
               </div>
               <div className="certificate-card">
-                <div className="cert-icon">🐟</div>
+                <div className="cert-icon"><Fish size={40} strokeWidth={1.5} /></div>
                 <h3>Экологическая сертификация</h3>
                 <p>Эко-стандарт</p>
               </div>
               <div className="certificate-card">
-                <div className="cert-icon">🏆</div>
+                <div className="cert-icon"><Trophy size={40} strokeWidth={1.5} /></div>
                 <h3>Премиум качество</h3>
                 <p>Высший сорт</p>
               </div>

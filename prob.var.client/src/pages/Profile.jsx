@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
+import { Package, Gamepad2, Camera, Save, X, Pencil, Lock } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { Spinner } from '../components/ui';
 import './Profile.css';
 
+const profileLinks = [
+  { to: '/orders', icon: Package, title: 'Мои заказы', desc: 'История ваших заказов' },
+  { to: '/gamification', icon: Gamepad2, title: 'Рыбный квест', desc: 'Ваш прогресс и достижения' },
+  { to: '/gallery', icon: Camera, title: 'Галерея вкуса', desc: 'Ваши фото и лайки' },
+];
+
 export default function Profile() {
-  const { user, updateProfile, changePassword } = useAuth();
+  const { user, loading: authLoading, updateProfile, changePassword } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
@@ -63,11 +71,27 @@ export default function Profile() {
     }
   };
 
+  const validateName = (value) => {
+    if (!value || value.trim() === '') return 'Обязательное поле';
+    if (value.length < 2) return 'Минимум 2 символа';
+    if (value.length > 50) return 'Максимум 50 символов';
+    if (!/^[\p{L}\s-]+$/u.test(value)) return 'Только буквы, пробелы и дефисы';
+    return null;
+  };
+
+  const firstNameError = validateName(firstName);
+  const lastNameError = validateName(lastName);
+  const hasValidationError = !!(firstNameError || lastNameError);
+
   const handleSave = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setMessage({ type: '', text: '' });
-    const result = await updateProfile({ firstName: firstName.trim() || null, lastName: lastName.trim() || null });
+    if (hasValidationError) {
+      setMessage({ type: 'error', text: firstNameError || lastNameError || 'Проверьте введённые данные' });
+      return;
+    }
+    setSaving(true);
+    const result = await updateProfile({ firstName: firstName.trim(), lastName: lastName.trim() });
     setSaving(false);
     if (result.success) {
       setMessage({ type: 'success', text: 'Данные сохранены' });
@@ -78,11 +102,24 @@ export default function Profile() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="profile">
+        <div className="container">
+          <h1 className="page-header">Личный кабинет</h1>
+          <div className="info-card" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
+            <Spinner text="Проверка авторизации..." />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="profile">
         <div className="container">
-          <div className="info-card">
+          <div className="info-card" style={{ textAlign: 'center' }}>
             <h2>Пожалуйста, войдите в систему</h2>
             <p>Для доступа к личному кабинету необходимо авторизоваться.</p>
             <Link to="/login" className="btn-primary">Войти</Link>
@@ -95,12 +132,15 @@ export default function Profile() {
   return (
     <div className="profile">
       <div className="container">
-        <h1>Личный кабинет</h1>
+        <h1 className="page-header">Личный кабинет</h1>
         <div className="profile-content">
           <div className="profile-info info-card">
             <div className="profile-header">
               <div className="profile-avatar">
-                {((isEditing ? (firstName || lastName) : (user.firstName || user.lastName)) || user.email)[0].toUpperCase()}
+                {(() => {
+                  const name = (isEditing ? (firstName || lastName) : (user.firstName || user.lastName)) || user?.email || '?';
+                  return name[0]?.toUpperCase?.() || '?';
+                })()}
               </div>
               <div className="profile-header-text">
                 {isEditing ? (
@@ -115,9 +155,10 @@ export default function Profile() {
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
                         placeholder="Имя"
-                        className="profile-edit-input"
+                        className={`profile-edit-input ${firstNameError ? 'profile-edit-input--error' : ''}`}
                         autoFocus
                       />
+                      {firstNameError && <span className="profile-field-error">{firstNameError}</span>}
                     </label>
                     <label>
                       <span className="profile-edit-label">Фамилия</span>
@@ -126,14 +167,17 @@ export default function Profile() {
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
                         placeholder="Фамилия"
-                        className="profile-edit-input"
+                        className={`profile-edit-input ${lastNameError ? 'profile-edit-input--error' : ''}`}
                       />
+                      {lastNameError && <span className="profile-field-error">{lastNameError}</span>}
                     </label>
                     <div className="profile-edit-actions">
-                      <button type="submit" className="btn-primary" disabled={saving}>
+                      <button type="submit" className="btn-primary" disabled={saving || hasValidationError}>
+                        <Save size={16} />
                         {saving ? 'Сохранение…' : 'Сохранить'}
                       </button>
                       <button type="button" onClick={cancelEditing} className="btn-profile-cancel">
+                        <X size={16} />
                         Отмена
                       </button>
                     </div>
@@ -146,6 +190,7 @@ export default function Profile() {
                     <h2>{user.firstName || user.lastName ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : 'Пользователь'}</h2>
                     <p className="profile-email">{user.email}</p>
                     <button type="button" onClick={startEditing} className="btn-profile-edit">
+                      <Pencil size={14} />
                       Редактировать данные
                     </button>
                   </>
@@ -158,13 +203,13 @@ export default function Profile() {
                   <span className="detail-label">Email:</span>
                   <span className="detail-value">{user.email}</span>
                 </div>
-                {(user.firstName != null && user.firstName !== '') && (
+                {user.firstName != null && user.firstName !== '' && (
                   <div className="detail-item">
                     <span className="detail-label">Имя:</span>
                     <span className="detail-value">{user.firstName}</span>
                   </div>
                 )}
-                {(user.lastName != null && user.lastName !== '') && (
+                {user.lastName != null && user.lastName !== '' && (
                   <div className="detail-item">
                     <span className="detail-label">Фамилия:</span>
                     <span className="detail-value">{user.lastName}</span>
@@ -214,9 +259,11 @@ export default function Profile() {
                 </label>
                 <div className="profile-edit-actions">
                   <button type="submit" className="btn-primary" disabled={passwordSaving}>
+                    <Lock size={16} />
                     {passwordSaving ? 'Сохранение…' : 'Сохранить пароль'}
                   </button>
                   <button type="button" onClick={cancelPasswordForm} className="btn-profile-cancel">
+                    <X size={16} />
                     Отмена
                   </button>
                 </div>
@@ -228,32 +275,23 @@ export default function Profile() {
                 onClick={() => setShowPasswordForm(true)}
                 className="btn-profile-edit btn-profile-change-password"
               >
+                <Lock size={14} />
                 Изменить пароль
               </button>
             )}
           </div>
           <div className="profile-links">
-            <Link to="/orders" className="profile-link">
-              <div className="link-icon">📦</div>
-              <div>
-                <h3>Мои заказы</h3>
-                <p>История ваших заказов</p>
-              </div>
-            </Link>
-            <Link to="/gamification" className="profile-link">
-              <div className="link-icon">🎮</div>
-              <div>
-                <h3>Рыбный квест</h3>
-                <p>Ваш прогресс и достижения</p>
-              </div>
-            </Link>
-            <Link to="/gallery" className="profile-link">
-              <div className="link-icon">📸</div>
-              <div>
-                <h3>Галерея вкуса</h3>
-                <p>Ваши фото и лайки</p>
-              </div>
-            </Link>
+            {profileLinks.map((link) => (
+              <Link key={link.to} to={link.to} className="profile-link">
+                <div className="link-icon">
+                  <link.icon size={28} strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h3>{link.title}</h3>
+                  <p>{link.desc}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </div>

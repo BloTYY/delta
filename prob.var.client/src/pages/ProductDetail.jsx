@@ -2,12 +2,19 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getProductById } from '../services/firebase';
 import { useState } from 'react';
+import { ShoppingCart, Check, Scale } from 'lucide-react';
+import { useToast } from '../contexts/ToastContext';
+import { useCompare } from '../contexts/CompareContext';
+import { Skeleton } from '../components/ui';
 import './ProductDetail.css';
 
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { add: addCompare, remove: removeCompare, isCompared } = useCompare();
   const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
 
   const { data: product, isLoading } = useQuery({
     queryKey: ['product', id],
@@ -40,11 +47,33 @@ export default function ProductDetail() {
     }
 
     localStorage.setItem('cart', JSON.stringify(cart));
-    navigate('/cart');
+    window.dispatchEvent(new Event('cart-change'));
+    addToast(`${product.name} добавлен в корзину`, 'success');
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
   };
 
-  if (isLoading) return <div className="loading">Загрузка...</div>;
-  if (!product) return <div>Товар не найден</div>;
+  if (isLoading) {
+    return (
+      <div className="product-detail">
+        <div className="container">
+          <Skeleton variant="product-detail" />
+        </div>
+      </div>
+    );
+  }
+  if (!product) {
+    return (
+      <div className="product-detail">
+        <div className="container">
+          <div className="info-card" style={{ textAlign: 'center' }}>
+            <h2>Товар не найден</h2>
+            <p>Проверьте ссылку или вернитесь в каталог.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="product-detail">
@@ -56,7 +85,7 @@ export default function ProductDetail() {
                 <span className="outofstock-placeholder__dash">−</span>
               </div>
             ) : product.imageUrl ? (
-              <img src={product.imageUrl} alt={product.name} />
+              <img decoding="async" src={product.imageUrl} alt={product.name} />
             ) : (
               <div className="product-image-empty">Нет фото</div>
             )}
@@ -97,7 +126,9 @@ export default function ProductDetail() {
 
             <div className="add-to-cart-section">
               <div className="quantity-selector">
-                <button onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button>
+                <button onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Уменьшить">
+                  −
+                </button>
                 <span>{quantity}</span>
                 <button
                   onClick={() =>
@@ -108,16 +139,43 @@ export default function ProductDetail() {
                       return Math.min(prev + 1, maxStock);
                     })
                   }
+                  aria-label="Увеличить"
                 >
                   +
                 </button>
               </div>
               <button
                 onClick={addToCart}
-                disabled={product.stockQuantity === 0}
-                className="btn-add-to-cart"
+                disabled={product.stockQuantity === 0 || added}
+                className="btn-primary btn-add-to-cart"
               >
-                Добавить в корзину
+                {added ? <Check size={16} /> : <ShoppingCart size={16} />}
+                {added ? 'Добавлено' : 'Добавить в корзину'}
+              </button>
+              <button
+                type="button"
+                className={`btn-compare ${isCompared(product.id) ? 'active' : ''}`}
+                onClick={() => {
+                  if (isCompared(product.id)) {
+                    removeCompare(product.id);
+                    addToast('Удалено из сравнения', 'info');
+                  } else {
+                    addCompare({
+                      id: product.id,
+                      name: product.name,
+                      price: product.price,
+                      discountPrice: product.discountPrice,
+                      imageUrl: product.imageUrl,
+                      category: product.category,
+                      fishType: product.fishType,
+                      stockQuantity: product.stockQuantity,
+                    });
+                    addToast('Добавлено в сравнение', 'success');
+                  }
+                }}
+              >
+                <Scale size={18} />
+                {isCompared(product.id) ? 'В сравнении' : 'Сравнить'}
               </button>
             </div>
           </div>

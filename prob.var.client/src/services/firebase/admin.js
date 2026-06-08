@@ -3,6 +3,7 @@ import {
   collection,
   getCountFromServer,
   query,
+  where,
   getDocs,
   orderBy,
   limit,
@@ -10,7 +11,9 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  Timestamp,
 } from 'firebase/firestore';
+
 
 const ts = (v) => (v?.toDate?.()?.toISOString?.() ?? v);
 
@@ -26,10 +29,6 @@ function formatDate(iso) {
   });
 }
 
-function formatMoney(n) {
-  return (n ?? 0).toLocaleString('ru-RU', { minimumFractionDigits: 2 }) + ' ₽';
-}
-
 /**
  * Расширенная статистика для админ-панели.
  */
@@ -37,53 +36,31 @@ export async function getAdminStats() {
   const [
     productsSnap,
     ordersSnap,
-    ordersDocs,
     promotionsSnap,
     blogSnap,
     ugcSnap,
-    productsDocs,
+    ordersDocs,
   ] = await Promise.all([
     getCountFromServer(collection(db, 'products')),
     getCountFromServer(collection(db, 'orders')),
-    getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(200))),
     getCountFromServer(collection(db, 'promotions')),
     getCountFromServer(collection(db, 'blogPosts')),
     getCountFromServer(collection(db, 'ugcPosts')),
-    getDocs(collection(db, 'products')),
+    getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(30))),
   ]);
 
   const ordersCount = ordersSnap.data().count;
   let totalRevenue = 0;
-  const statusCounts = { Pending: 0, Confirmed: 0, Shipped: 0, Delivered: 0, Cancelled: 0 };
-  const productSales = new Map(); // productId -> { name, quantity, revenue }
+  const productSales = new Map();
 
-  const recentOrders = [];
-  for (let i = 0; i < Math.min(10, ordersDocs.docs.length); i++) {
-    const d = ordersDocs.docs[i];
-    const data = d.data();
-    const status = data.status || 'Pending';
-    statusCounts[status] = (statusCounts[status] ?? 0) + 1;
-    totalRevenue += data.totalAmount ?? 0;
-    recentOrders.push({
-      id: d.id,
-      orderNumber: data.orderNumber,
-      totalAmount: data.totalAmount,
-      status: data.status,
-      createdAt: ts(data.createdAt),
-      userId: data.userId,
-    });
-  }
-
-  // Остальные заказы для статусов и выручки
+  // Выручка по выборке заказов
   for (const d of ordersDocs.docs) {
-    const data = d.data();
-    const status = data.status || 'Pending';
-    statusCounts[status] = (statusCounts[status] ?? 0) + 1;
-    totalRevenue += data.totalAmount ?? 0;
+    totalRevenue += d.data().totalAmount ?? 0;
   }
 
-  // Топ товаров — из подколлекции items
-  for (const orderDoc of ordersDocs.docs) {
+  // Топ товаров — только из 10 последних заказов
+  const topOrderDocs = ordersDocs.docs.slice(0, 10);
+  for (const orderDoc of topOrderDocs) {
     try {
       const itemsSnap = await getDocs(collection(db, 'orders', orderDoc.id, 'items'));
       itemsSnap.docs.forEach((itemDoc) => {
@@ -109,12 +86,6 @@ export async function getAdminStats() {
     .sort((a, b) => b.quantity - a.quantity)
     .slice(0, 10);
 
-  const categories = new Set();
-  productsDocs.docs.forEach((d) => {
-    const cat = d.data().category;
-    if (cat) categories.add(cat);
-  });
-
   const averageOrderValue = ordersCount > 0 ? totalRevenue / ordersCount : 0;
 
   return {
@@ -122,20 +93,15 @@ export async function getAdminStats() {
       totalRevenue,
       totalOrders: ordersCount,
       averageOrderValue,
-      formatMoney,
+      formatMoney: (n) => (n ?? 0).toLocaleString('ru-RU', { minimumFractionDigits: 2 }) + ' ₽',
     },
     productsCount: productsSnap.data().count,
-    categoriesCount: categories.size,
-    categories: Array.from(categories).sort(),
-    statusCounts,
-    topProducts,
-    recentOrders,
-    formatDate,
     counts: {
       promotions: promotionsSnap.data().count,
       blogPosts: blogSnap.data().count,
       ugcPosts: ugcSnap.data().count,
     },
+    topProducts,
   };
 }
 
@@ -162,14 +128,25 @@ export async function getTableData(collectionName) {
   });
 }
 
+const VALID_ORDER_STATUSES = ['Pending', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
+const VALID_USER_ROLES = ['user', 'admin'];
+
 export async function updateOrderAdmin(orderId, updates) {
-  await updateDoc(doc(db, 'orders', orderId), {
-    ...updates,
-    updatedAt: serverTimestamp(),
-  });
+  if (updates.status && !VALID_ORDER_STATUSES.includes(updates.status)) {
+    throw new Error('Некорректный статус заказа');
+  }
+  const payload = { ...updates, updatedAt: serverTimestamp() };
+  await updateDoc(doc(db, 'orders', orderId), payload);
+
+  if (updates.status === 'Delivered') {
+    // Геймификация отключена
+  }
 }
 
 export async function updateUserAdmin(uid, updates) {
+  if (updates.role && !VALID_USER_ROLES.includes(updates.role)) {
+    throw new Error('Некорректная роль пользователя');
+  }
   await updateDoc(doc(db, 'users', uid), {
     ...updates,
     lastLoginAt: serverTimestamp(),
@@ -185,4 +162,81 @@ export async function updatePromotionAdmin(id, updates) {
 
 export async function deletePromotionAdmin(id) {
   await deleteDoc(doc(db, 'promotions', id));
+}
+
+/**
+ * Расчет отчета за произвольный период.
+ */
+export async function calculateReportForPeriod(startDate, endDate) {
+  const startTs = Timestamp.fromDate(startDate);
+  const endTs = Timestamp.fromDate(endDate);
+
+  const q = query(
+    collection(db, 'orders'),
+    where('createdAt', '>=', startTs),
+    where('createdAt', '<=', endTs),
+    orderBy('createdAt', 'desc')
+  );
+  const snap = await getDocs(q);
+
+  let totalRevenue = 0;
+  let totalOrders = 0;
+  const productSales = new Map();
+
+  for (const d of snap.docs) {
+    const data = d.data();
+    totalRevenue += data.totalAmount ?? 0;
+    totalOrders++;
+
+    try {
+      const itemsSnap = await getDocs(collection(db, 'orders', d.id, 'items'));
+      itemsSnap.docs.forEach((itemDoc) => {
+        const item = itemDoc.data();
+        const pid = item.productId || 'unknown';
+        const name = item.productName || 'Без названия';
+        const qty = item.quantity || 0;
+        const rev = item.totalPrice || 0;
+        const prev = productSales.get(pid) || { name, quantity: 0, revenue: 0 };
+        productSales.set(pid, {
+          name,
+          quantity: prev.quantity + qty,
+          revenue: prev.revenue + rev,
+        });
+      });
+    } catch (_) {
+      // Пропустить, если нет доступа к items
+    }
+  }
+
+  const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+  return {
+    totalRevenue,
+    totalOrders,
+    averageOrderValue,
+    topProducts: Array.from(productSales.entries())
+      .map(([id, v]) => ({ id, ...v }))
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 10),
+  };
+}
+
+/**
+ * Расчет отчета за текущий месяц.
+ */
+export async function calculateReportForMonth() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+  return calculateReportForPeriod(start, end);
+}
+
+/**
+ * Расчет отчета за текущий год.
+ */
+export async function calculateReportForYear() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+  return calculateReportForPeriod(start, end);
 }

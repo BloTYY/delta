@@ -1,8 +1,17 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { ShieldCheck, FlaskConical, ClipboardCheck, Leaf } from 'lucide-react';
 import AboutSectionShell from '../components/AboutSectionShell';
 import LoadMoreButton from '../components/LoadMoreButton';
 import { getCertificatesPage, INFO_PAGE_SIZE } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './QualityGallery.css';
+
+const standards = [
+  { icon: ShieldCheck, title: 'Строгий контроль', desc: 'Многоуровневая система проверки качества на каждом этапе производства' },
+  { icon: FlaskConical, title: 'Лабораторные испытания', desc: 'Регулярные проверки в аккредитованных лабораториях' },
+  { icon: ClipboardCheck, title: 'Соответствие ГОСТ', desc: 'Все продукты соответствуют государственным стандартам' },
+  { icon: Leaf, title: 'Экологичность', desc: 'Использование только экологически чистых методов обработки' },
+];
 
 export default function QualityGallery() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, error } =
@@ -27,7 +36,7 @@ export default function QualityGallery() {
             <p className="empty-subtitle">{error?.message || 'Проверьте правила Firestore и наличие данных.'}</p>
           </div>
         ) : isLoading ? (
-          <div className="loading">Загрузка сертификатов…</div>
+          <Spinner text="Загрузка сертификатов..." />
         ) : certificates.length > 0 ? (
           <>
             <div className="certificates-grid">
@@ -35,7 +44,7 @@ export default function QualityGallery() {
                 <div key={certificate.id} className="certificate-card">
                   {certificate.imageUrl && (
                     <div className="certificate-image">
-                      <img src={certificate.imageUrl} alt={certificate.title} />
+                      <img decoding="async" src={certificate.imageUrl} alt={certificate.title} loading="lazy" />
                     </div>
                   )}
                   <div className="certificate-content">
@@ -80,35 +89,25 @@ export default function QualityGallery() {
             />
           </>
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">📜</div>
-            <p>Информация о сертификатах скоро появится</p>
-          </div>
+          <EmptyState
+            icon="search"
+            title="Информация о сертификатах скоро появится"
+            description="Загляните позже — мы обновляем раздел."
+          />
         )}
 
         <section className="quality-standards">
           <h2>Наши стандарты качества</h2>
           <div className="standards-grid">
-            <div className="standard-item">
-              <div className="standard-icon">✅</div>
-              <h3>Строгий контроль</h3>
-              <p>Многоуровневая система проверки качества на каждом этапе производства</p>
-            </div>
-            <div className="standard-item">
-              <div className="standard-icon">🔬</div>
-              <h3>Лабораторные испытания</h3>
-              <p>Регулярные проверки в аккредитованных лабораториях</p>
-            </div>
-            <div className="standard-item">
-              <div className="standard-icon">📋</div>
-              <h3>Соответствие ГОСТ</h3>
-              <p>Все продукты соответствуют государственным стандартам</p>
-            </div>
-            <div className="standard-item">
-              <div className="standard-icon">🌿</div>
-              <h3>Экологичность</h3>
-              <p>Использование только экологически чистых методов обработки</p>
-            </div>
+            {standards.map((s) => (
+              <div key={s.title} className="standard-item">
+                <div className="standard-icon">
+                  <s.icon size={28} strokeWidth={1.5} />
+                </div>
+                <h3>{s.title}</h3>
+                <p>{s.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
       </div>

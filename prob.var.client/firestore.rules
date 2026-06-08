@@ -105,7 +105,8 @@ service cloud.firestore {
     match /ugcPosts/{postId} {
       allow read: if resource.data.isApproved == true || isAuth();
       allow create: if isAuth();
-      allow update: if isOwner(resource.data.userId) || isAdmin();
+      allow update: if isOwner(resource.data.userId) || isAdmin() ||
+        (isAuth() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount']));
       allow delete: if isOwner(resource.data.userId) || isAdmin();
 
       match /likes/{likeId} {

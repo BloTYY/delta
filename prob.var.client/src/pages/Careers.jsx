@@ -1,8 +1,17 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Banknote, TrendingUp, HeartPulse, GraduationCap, MapPin } from 'lucide-react';
 import AboutSectionShell from '../components/AboutSectionShell';
 import LoadMoreButton from '../components/LoadMoreButton';
 import { getCareersPage, INFO_PAGE_SIZE } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './Careers.css';
+
+const benefits = [
+  { icon: Banknote, title: 'Конкурентная зарплата', desc: 'Достойное вознаграждение за ваш труд' },
+  { icon: TrendingUp, title: 'Профессиональный рост', desc: 'Возможности для развития и карьерного роста' },
+  { icon: HeartPulse, title: 'Социальный пакет', desc: 'Медицинское страхование и другие льготы' },
+  { icon: GraduationCap, title: 'Обучение', desc: 'Корпоративное обучение и тренинги' },
+];
 
 export default function Careers() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useInfiniteQuery({
@@ -33,31 +42,20 @@ export default function Careers() {
         <section className="careers-benefits">
           <h2>Преимущества работы в Дельта</h2>
           <div className="benefits-grid">
-            <div className="benefit-item">
-              <div className="benefit-icon">💰</div>
-              <h3>Конкурентная зарплата</h3>
-              <p>Достойное вознаграждение за ваш труд</p>
-            </div>
-            <div className="benefit-item">
-              <div className="benefit-icon">📈</div>
-              <h3>Профессиональный рост</h3>
-              <p>Возможности для развития и карьерного роста</p>
-            </div>
-            <div className="benefit-item">
-              <div className="benefit-icon">🏥</div>
-              <h3>Социальный пакет</h3>
-              <p>Медицинское страхование и другие льготы</p>
-            </div>
-            <div className="benefit-item">
-              <div className="benefit-icon">🎓</div>
-              <h3>Обучение</h3>
-              <p>Корпоративное обучение и тренинги</p>
-            </div>
+            {benefits.map((b) => (
+              <div key={b.title} className="benefit-item">
+                <div className="benefit-icon">
+                  <b.icon size={28} strokeWidth={1.5} />
+                </div>
+                <h3>{b.title}</h3>
+                <p>{b.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
         {isLoading ? (
-          <div className="loading">Загрузка вакансий…</div>
+          <Spinner text="Загрузка вакансий..." />
         ) : careers.length > 0 ? (
           <>
             <div className="careers-list">
@@ -68,7 +66,12 @@ export default function Careers() {
                       <h2>{career.title}</h2>
                       {career.department && <p className="department">{career.department}</p>}
                     </div>
-                    {career.location && <div className="career-location">📍 {career.location}</div>}
+                    {career.location && (
+                      <div className="career-location">
+                        <MapPin size={14} />
+                        {career.location}
+                      </div>
+                    )}
                   </div>
 
                   {career.description && (
@@ -127,13 +130,11 @@ export default function Careers() {
             />
           </>
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">💼</div>
-            <p>В данный момент открытых вакансий нет</p>
-            <p className="empty-subtitle">
-              Но мы всегда рады получить ваше резюме! Отправьте его на наш email.
-            </p>
-          </div>
+          <EmptyState
+            icon="search"
+            title="В данный момент открытых вакансий нет"
+            description="Но мы всегда рады получить ваше резюме! Отправьте его на наш email."
+          />
         )}
       </div>
     </AboutSectionShell>

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Target, Flame } from 'lucide-react';
 import { getActivePromotions, getProductOfMonth, getSuperDiscounts } from '../services/firebase';
+import { Spinner } from '../components/ui';
 import './Promotions.css';
 
 export default function Promotions() {
@@ -23,7 +25,7 @@ export default function Promotions() {
     return (
       <div className="promotions">
         <div className="container">
-          <div className="loading">Загрузка акций...</div>
+          <Spinner text="Загрузка акций..." />
         </div>
       </div>
     );
@@ -31,11 +33,11 @@ export default function Promotions() {
 
   const getPromotionTypeLabel = (type) => {
     const labels = {
-      'ProductOfMonth': 'Товар месяца',
-      'SuperDiscount': 'Супер-скидка',
-      'Accumulative': 'Накопительная акция',
-      'Seasonal': 'Сезонная акция',
-      'SpecialOffer': 'Специальное предложение'
+      ProductOfMonth: 'Товар месяца',
+      SuperDiscount: 'Супер-скидка',
+      Accumulative: 'Накопительная акция',
+      Seasonal: 'Сезонная акция',
+      SpecialOffer: 'Специальное предложение',
     };
     return labels[type] || type;
   };
@@ -50,14 +52,14 @@ export default function Promotions() {
   return (
     <div className="promotions">
       <div className="container">
-        <h1>Акции и специальные предложения</h1>
+        <h1 className="page-header">Акции и специальные предложения</h1>
 
         {productOfMonth && (
           <section className="product-of-month-section">
-            <h2>🎯 Товар месяца</h2>
+            <h2><Target size={22} /> Товар месяца</h2>
             <div className="product-of-month-card">
               <Link to={`/product/${productOfMonth.id}`} className="product-link">
-                {productOfMonth.imageUrl && <img src={productOfMonth.imageUrl} alt={productOfMonth.name} />}
+                {productOfMonth.imageUrl && <img decoding="async" src={productOfMonth.imageUrl} alt={productOfMonth.name} />}
                 <div className="product-info">
                   <h3>{productOfMonth.name}</h3>
                   {productOfMonth.description && <p>{productOfMonth.description}</p>}
@@ -85,14 +87,14 @@ export default function Promotions() {
 
         {superDiscounts && superDiscounts.length > 0 && (
           <section className="super-discounts-section">
-            <h2>🔥 Супер-скидки</h2>
+            <h2><Flame size={22} /> Супер-скидки</h2>
             <div className="super-discounts-grid">
               {superDiscounts.map((product) => {
                 const percent = getDiscountPercent(product);
                 return (
                   <div key={product.id} className="super-discount-card">
                     <Link to={`/product/${product.id}`}>
-                      {product.imageUrl && <img src={product.imageUrl} alt={product.name} />}
+                      {product.imageUrl && <img decoding="async" src={product.imageUrl} alt={product.name} loading="lazy" />}
                       <div className="discount-badge">
                         {percent > 0 && <span>-{percent}%</span>}
                       </div>
@@ -115,17 +117,15 @@ export default function Promotions() {
           <h2>Все акции</h2>
           {promotions && promotions.length > 0 ? (
             <div className="promotions-grid">
-              {promotions.map(promotion => (
+              {promotions.map((promotion) => (
                 <div key={promotion.id} className="promotion-card">
                   {promotion.imageUrl && (
-                    <img src={promotion.imageUrl} alt={promotion.title} />
+                    <img decoding="async" src={promotion.imageUrl} alt={promotion.title} loading="lazy" />
                   )}
                   <div className="promotion-content">
                     <div className="promotion-type">{getPromotionTypeLabel(promotion.type)}</div>
                     <h3>{promotion.title}</h3>
-                    {promotion.description && (
-                      <p>{promotion.description}</p>
-                    )}
+                    {promotion.description && <p>{promotion.description}</p>}
                     {promotion.product && (
                       <Link to={`/product/${promotion.product.id}`} className="btn-primary">
                         Смотреть товар

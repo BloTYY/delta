@@ -1,8 +1,11 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { getDeliveryTracking, getOrderById } from '../services/firebase';
-import CourierMap from '../components/CourierMap';
+import { Spinner, EmptyState } from '../components/ui';
+
+const CourierMap = lazy(() => import('../components/CourierMap'));
 import {
   SHOP_PICKUP_COORDS,
   buildDeliveryGeocodeQuery,
@@ -32,6 +35,12 @@ const PAYMENT_METHOD_RU = {
   other: 'Другое',
 };
 
+function safeDateLabel(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('ru-RU');
+}
+
 export default function OrderDetail() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -51,16 +60,26 @@ export default function OrderDetail() {
     refetchIntervalInBackground: true,
   });
 
-  if (isLoading) return <div className="loading">Загрузка...</div>;
+  if (isLoading) {
+    return (
+      <div className="order-detail">
+        <div className="container">
+          <Spinner />
+        </div>
+      </div>
+    );
+  }
+
   if (!order) {
     return (
       <div className="order-detail">
         <div className="container">
-          <div className="info-card">
-            <div className="empty-icon">📦</div>
-            <h2>Заказ не найден</h2>
-            <p>Проверьте номер заказа или вернитесь к списку заказов.</p>
-          </div>
+          <EmptyState
+            icon="package"
+            title="Заказ не найден"
+            description="Проверьте номер заказа или вернитесь к списку заказов."
+            action={<Link to="/orders" className="btn-secondary">Мои заказы</Link>}
+          />
         </div>
       </div>
     );
@@ -85,7 +104,7 @@ export default function OrderDetail() {
   return (
     <div className="order-detail">
       <div className="container">
-        <h1>Заказ {order.orderNumber}</h1>
+        <h1 className="page-header">Заказ {order.orderNumber}</h1>
         <div className="order-info-section">
           <div className="info-card">
             <h2>Информация о заказе</h2>
@@ -97,12 +116,12 @@ export default function OrderDetail() {
                 {PAYMENT_METHOD_RU[order.paymentMethod] || order.paymentMethod}
               </p>
             )}
-            <p><strong>Дата создания:</strong> {new Date(order.createdAt).toLocaleString('ru-RU')}</p>
+            <p><strong>Дата создания:</strong> {safeDateLabel(order.createdAt)}</p>
             {order.shippedAt && (
-              <p><strong>Отправлен:</strong> {new Date(order.shippedAt).toLocaleString('ru-RU')}</p>
+              <p><strong>Отправлен:</strong> {safeDateLabel(order.shippedAt)}</p>
             )}
             {order.deliveredAt && (
-              <p><strong>Доставлен:</strong> {new Date(order.deliveredAt).toLocaleString('ru-RU')}</p>
+              <p><strong>Доставлен:</strong> {safeDateLabel(order.deliveredAt)}</p>
             )}
           </div>
           <div className="info-card">
@@ -121,28 +140,30 @@ export default function OrderDetail() {
           <h2>Доставка</h2>
           <div className="order-tracking-card">
             {shouldShowCourier ? (
-              <CourierMap
-                key={id}
-                pickup={{
-                  lat: tracking?.pickup?.lat ?? SHOP_PICKUP_COORDS.lat,
-                  lng: tracking?.pickup?.lng ?? SHOP_PICKUP_COORDS.lng,
-                  title: 'Магазин',
-                  subtitle: 'Забор заказа',
-                }}
-                dropoff={{
-                  lat: deliveryCoords?.lat,
-                  lng: deliveryCoords?.lng,
-                  title: 'Доставка',
-                  subtitle: deliveryAddressLabel || undefined,
-                }}
-                dropoffGeocodeQuery={dropoffGeocodeQuery}
-                courier={{
-                  lat,
-                  lng,
-                  title: tracking?.courier?.fullName ? `Курьер: ${tracking.courier.fullName}` : 'Курьер',
-                  subtitle: tracking?.courier?.currentLocation || 'Текущее местоположение',
-                }}
-              />
+              <Suspense fallback={<Spinner size="sm" text="Загрузка карты..." />}>
+                <CourierMap
+                  key={id}
+                  pickup={{
+                    lat: tracking?.pickup?.lat ?? SHOP_PICKUP_COORDS.lat,
+                    lng: tracking?.pickup?.lng ?? SHOP_PICKUP_COORDS.lng,
+                    title: 'Магазин',
+                    subtitle: 'Забор заказа',
+                  }}
+                  dropoff={{
+                    lat: deliveryCoords?.lat,
+                    lng: deliveryCoords?.lng,
+                    title: 'Доставка',
+                    subtitle: deliveryAddressLabel || undefined,
+                  }}
+                  dropoffGeocodeQuery={dropoffGeocodeQuery}
+                  courier={{
+                    lat,
+                    lng,
+                    title: tracking?.courier?.fullName ? `Курьер: ${tracking.courier.fullName}` : 'Курьер',
+                    subtitle: tracking?.courier?.currentLocation || 'Текущее местоположение',
+                  }}
+                />
+              </Suspense>
             ) : (
               <div className="order-tracking-empty">
                 {trackHasDelivered
@@ -159,7 +180,7 @@ export default function OrderDetail() {
 
         <div className="order-items">
           <h2>Товары</h2>
-          {order.items?.map(item => (
+          {order.items?.map((item) => (
             <div key={item.id} className="order-item">
               <div className="item-name">{item.product.name}</div>
               <div className="item-quantity">{item.quantity} шт.</div>
@@ -174,4 +195,3 @@ export default function OrderDetail() {
     </div>
   );
 }
-

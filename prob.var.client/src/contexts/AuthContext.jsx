@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -29,61 +29,84 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        const profile = await getUserProfile(firebaseUser.uid);
-        setUser({
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-          firstName: profile?.firstName ?? null,
-          lastName: profile?.lastName ?? null,
-          role: profile?.role ?? 'user',
-          id: firebaseUser.uid,
-        });
-      } else {
+      try {
+        if (firebaseUser) {
+          const profile = await getUserProfile(firebaseUser.uid);
+          setUser({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            firstName: profile?.firstName ?? null,
+            lastName: profile?.lastName ?? null,
+            role: profile?.role ?? 'user',
+            id: firebaseUser.uid,
+          });
+        } else {
+          setUser(null);
+        }
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.error('Auth state change error:', e);
         setUser(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
     return () => unsub();
   }, []);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       return { success: true };
     } catch (error) {
+      const code = error.code || '';
       const msg =
-        error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password'
+        code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential'
           ? 'Неверный email или пароль'
-          : error.code === 'auth/invalid-email'
+          : code === 'auth/invalid-email'
             ? 'Некорректный email'
-            : error.message || 'Ошибка входа';
+            : code === 'auth/user-disabled'
+              ? 'Аккаунт заблокирован. Обратитесь в поддержку.'
+              : code === 'auth/too-many-requests'
+                ? 'Слишком много попыток. Попробуйте позже.'
+                : code === 'auth/network-request-failed'
+                  ? 'Ошибка сети. Проверьте подключение к интернету.'
+                  : code === 'auth/invalid-password'
+                    ? 'Неверный пароль'
+                    : error.message || 'Ошибка входа';
       return { success: false, error: msg };
     }
-  };
+  }, []);
 
-  const register = async (email, password, firstName, lastName) => {
+  const register = useCallback(async (email, password, firstName, lastName) => {
     try {
       const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
       await createUserProfile(firebaseUser.uid, { email, firstName, lastName });
       return { success: true };
     } catch (error) {
+      const code = error.code || '';
       const msg =
-        error.code === 'auth/email-already-in-use'
+        code === 'auth/email-already-in-use'
           ? 'Этот email уже зарегистрирован'
-          : error.code === 'auth/weak-password'
+          : code === 'auth/weak-password' || code === 'auth/invalid-password'
             ? 'Пароль должен быть не менее 6 символов'
-            : error.message || 'Ошибка регистрации';
+            : code === 'auth/invalid-email'
+              ? 'Некорректный email'
+              : code === 'auth/network-request-failed'
+                ? 'Ошибка сети. Проверьте подключение к интернету.'
+                : code === 'auth/too-many-requests'
+                  ? 'Слишком много попыток. Попробуйте позже.'
+                  : error.message || 'Ошибка регистрации';
       return { success: false, error: msg };
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     firebaseSignOut(auth);
     setUser(null);
-  };
+  }, []);
 
-  const resetPassword = async (email) => {
+  const resetPassword = useCallback(async (email) => {
     try {
       const actionCodeSettings = {
         url: `${window.location.origin}/reset-password`,
@@ -100,9 +123,9 @@ export const AuthProvider = ({ children }) => {
             : error.message || 'Не удалось отправить письмо для сброса пароля';
       return { success: false, error: msg };
     }
-  };
+  }, []);
 
-  const confirmResetPassword = async (oobCode, newPassword) => {
+  const confirmResetPassword = useCallback(async (oobCode, newPassword) => {
     try {
       await confirmPasswordReset(auth, oobCode, newPassword);
       return { success: true };
@@ -117,9 +140,9 @@ export const AuthProvider = ({ children }) => {
               : error.message || 'Не удалось установить новый пароль';
       return { success: false, error: msg };
     }
-  };
+  }, []);
 
-  const changePassword = async (currentPassword, newPassword) => {
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
     if (!auth.currentUser) return { success: false, error: 'Необходимо войти' };
     try {
       const credential = EmailAuthProvider.credential(auth.currentUser.email, currentPassword);
@@ -135,9 +158,9 @@ export const AuthProvider = ({ children }) => {
             : error.message || 'Не удалось сменить пароль';
       return { success: false, error: msg };
     }
-  };
+  }, []);
 
-  const updateProfile = async (updates) => {
+  const updateProfile = useCallback(async (updates) => {
     if (!user?.uid) return { success: false, error: 'Необходимо войти' };
     try {
       await updateUserProfile(user.uid, updates);
@@ -151,10 +174,12 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return { success: false, error: error.message || 'Не удалось обновить профиль' };
     }
-  };
+  }, [user]);
+
+  const value = useMemo(() => ({ user, login, register, logout, updateProfile, resetPassword, confirmResetPassword, changePassword, loading }), [user, login, register, logout, updateProfile, resetPassword, confirmResetPassword, changePassword, loading]);
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, updateProfile, resetPassword, confirmResetPassword, changePassword, loading }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

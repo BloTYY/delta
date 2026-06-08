@@ -1,6 +1,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
 import { getBlogPostById } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './BlogPost.css';
 
 export default function BlogPost() {
@@ -12,20 +14,31 @@ export default function BlogPost() {
     enabled: !!id,
   });
 
-  if (isLoading) return <div className="loading">Загрузка...</div>;
+  if (isLoading) {
+    return (
+      <div className="blog-post">
+        <div className="container">
+          <Spinner text="Загрузка статьи..." />
+        </div>
+      </div>
+    );
+  }
 
   if (!post) {
     return (
       <div className="blog-post">
         <div className="container">
-          <div className="empty-state">
-            <div className="empty-icon">📝</div>
-            <h2>Статья не найдена</h2>
-            <p>Проверьте ссылку или вернитесь в список статей.</p>
-            <Link to="/blog" className="btn-primary">
-              Назад в блог
-            </Link>
-          </div>
+          <EmptyState
+            icon="search"
+            title="Статья не найдена"
+            description="Проверьте ссылку или вернитесь в список статей."
+            action={
+              <Link to="/blog" className="btn-primary">
+                <ArrowLeft size={16} />
+                Назад в блог
+              </Link>
+            }
+          />
         </div>
       </div>
     );
@@ -36,6 +49,7 @@ export default function BlogPost() {
       <div className="container">
         <div className="blog-post-header">
           <Link to="/blog" className="btn-secondary">
+            <ArrowLeft size={16} />
             Назад
           </Link>
           <h1>{post.title}</h1>
@@ -51,7 +65,7 @@ export default function BlogPost() {
 
         {post.imageUrl && (
           <div className="blog-post-image">
-            <img src={post.imageUrl} alt={post.title} />
+            <img decoding="async" src={post.imageUrl} alt={post.title} />
           </div>
         )}
 
@@ -64,4 +78,3 @@ export default function BlogPost() {
     </div>
   );
 }
-

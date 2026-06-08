@@ -15,7 +15,7 @@
   overflow: hidden;
   transition: box-shadow 0.25s, transform 0.2s;
   color: var(--text-primary);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .blog-post:hover {

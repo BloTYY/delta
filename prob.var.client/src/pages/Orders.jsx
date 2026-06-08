@@ -1,7 +1,10 @@
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getOrdersByUser } from '../services/firebase';
+import { getOrdersByUser, getOrdersCountByUser } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
+import Pagination from '../components/Pagination';
 import './Orders.css';
 
 const ORDER_STATUS_RU = {
@@ -19,42 +22,76 @@ const PAYMENT_STATUS_RU = {
 };
 
 export default function Orders() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   const { data: orders, isLoading } = useQuery({
-    queryKey: ['orders', user?.uid],
-    queryFn: () => getOrdersByUser(user?.uid),
+    queryKey: ['orders', user?.uid, page, pageSize],
+    queryFn: () => getOrdersByUser(user?.uid, { page, pageSize }),
     enabled: !!user?.uid,
+    staleTime: 5 * 60 * 1000,
   });
 
-  if (!user) {
+  const { data: totalCount, isLoading: countLoading } = useQuery({
+    queryKey: ['orders-count', user?.uid],
+    queryFn: () => getOrdersCountByUser(user?.uid),
+    enabled: !!user?.uid,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (authLoading) {
     return (
       <div className="orders">
         <div className="container">
-          <h1>Мои заказы</h1>
-          <div className="empty-orders">
-            <div className="empty-icon">🔐</div>
-            <h2>Войдите в аккаунт</h2>
-            <p>Чтобы видеть историю заказов, войдите или зарегистрируйтесь.</p>
-            <Link to="/login" className="btn-primary">Войти</Link>
-          </div>
+          <h1 className="page-header">Мои заказы</h1>
+          <Spinner text="Проверка авторизации..." />
         </div>
       </div>
     );
   }
 
-  if (isLoading) return <div className="loading">Загрузка...</div>;
+  if (!user) {
+    return (
+      <div className="orders">
+        <div className="container">
+          <h1 className="page-header">Мои заказы</h1>
+          <EmptyState
+            icon="alert"
+            title="Войдите в аккаунт"
+            description="Чтобы видеть историю заказов, войдите или зарегистрируйтесь."
+            action={<Link to="/login" className="btn-primary">Войти</Link>}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const totalOrders = totalCount ?? 0;
+  const pagedOrders = orders ?? [];
+
+  if (isLoading || countLoading) {
+    return (
+      <div className="orders">
+        <div className="container">
+          <h1 className="page-header">Мои заказы</h1>
+          <Spinner text="Загрузка заказов..." />
+        </div>
+      </div>
+    );
+  }
 
   if (!orders || orders.length === 0) {
     return (
       <div className="orders">
         <div className="container">
-          <h1>Мои заказы</h1>
-          <div className="empty-orders">
-            <div className="empty-icon">📦</div>
-            <h2>У вас пока нет заказов</h2>
-            <p>Начните покупки в нашем каталоге и ваши заказы появятся здесь</p>
-            <Link to="/catalog" className="btn-primary">Перейти в каталог</Link>
-          </div>
+          <h1 className="page-header">Мои заказы</h1>
+          <EmptyState
+            icon="package"
+            title="У вас пока нет заказов"
+            description="Начните покупки в нашем каталоге и ваши заказы появятся здесь"
+            action={<Link to="/catalog" className="btn-primary">Перейти в каталог</Link>}
+          />
         </div>
       </div>
     );
@@ -63,14 +100,14 @@ export default function Orders() {
   return (
     <div className="orders">
       <div className="container">
-        <h1>Мои заказы</h1>
+        <h1 className="page-header">Мои заказы</h1>
         <div className="orders-list">
-          {orders.map(order => (
+          {pagedOrders.map((order) => (
             <Link key={order.id} to={`/order/${order.id}`} className="order-card">
               <div className="order-header">
                 <span className="order-number">{order.orderNumber}</span>
-                <span className={`status status-${order.status.toLowerCase()}`}>
-                  {ORDER_STATUS_RU[order.status] || order.status}
+                <span className={`status status-${(order.status || 'pending').toLowerCase()}`}>
+                  {ORDER_STATUS_RU[order.status] || order.status || 'Неизвестно'}
                 </span>
               </div>
               <div className="order-info">
@@ -90,8 +127,21 @@ export default function Orders() {
             </Link>
           ))}
         </div>
+
+        <Pagination
+          totalItems={totalOrders}
+          itemsPerPage={pageSize}
+          currentPage={page}
+          onPageChange={setPage}
+          showCounter
+          showPageSizeSelect
+          pageSizeOptions={[5, 10, 20]}
+          onPageSizeChange={(n) => {
+            setPageSize(n);
+            setPage(1);
+          }}
+        />
       </div>
     </div>
   );
 }
-

@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Search, Table2, Trash2, Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   getTableData,
   updateOrderAdmin,
@@ -9,6 +11,7 @@ import {
   deletePromotionAdmin,
 } from '../../services/firebase/admin';
 import { getProductsForAdmin, updateProductAdmin } from '../../services/firebase/products';
+import { Spinner } from '../../components/ui';
 import './AdminTables.css';
 
 const TABLE_OPTIONS = [
@@ -40,59 +43,123 @@ function formatDate(iso) {
 }
 
 export default function AdminTables() {
+  const { user: currentUser } = useAuth();
   const [table, setTable] = useState('products');
-  const [orderSearch, setOrderSearch] = useState('');
+  const [tableSearch, setTableSearch] = useState('');
   const queryClient = useQueryClient();
 
   const { data: rows, isLoading } = useQuery({
     queryKey: ['admin-table', table],
     queryFn: () => (table === 'products' ? getProductsForAdmin() : getTableData(table)),
     enabled: !!table,
+
   });
 
-  const filteredRows =
-    table === 'orders' && orderSearch.trim()
-      ? (rows || []).filter((r) => String(r.orderNumber || '').toLowerCase().includes(orderSearch.trim().toLowerCase()))
-      : rows;
+  const filteredRows = useMemo(() => {
+    const q = tableSearch.trim().toLowerCase();
+    if (!q || !rows) return rows;
+    if (table === 'orders') {
+      return rows.filter((r) => String(r.orderNumber || '').toLowerCase().includes(q));
+    }
+    if (table === 'products') {
+      return rows.filter((r) => String(r.name || '').toLowerCase().includes(q));
+    }
+    if (table === 'promotions') {
+      return rows.filter((r) =>
+        String(r.title || r.name || '').toLowerCase().includes(q)
+      );
+    }
+    if (table === 'users') {
+      return rows.filter(
+        (r) =>
+          String(r.email || '').toLowerCase().includes(q) ||
+          String(r.firstName || '').toLowerCase().includes(q) ||
+          String(r.lastName || '').toLowerCase().includes(q)
+      );
+    }
+    return rows;
+  }, [rows, tableSearch, table]);
+
+  const [actionError, setActionError] = useState('');
 
   const updateOrder = useMutation({
     mutationFn: ({ id, status }) => updateOrderAdmin(id, { status }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-table', 'orders'] }),
+    onSuccess: () => {
+      setActionError('');
+      queryClient.invalidateQueries({ queryKey: ['admin-table', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    },
+    onError: (err) => setActionError(err?.message || 'Не удалось обновить заказ'),
   });
 
   const updateUser = useMutation({
     mutationFn: ({ id, role }) => updateUserAdmin(id, { role }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-table', 'users'] }),
+    onSuccess: () => {
+      setActionError('');
+      queryClient.invalidateQueries({ queryKey: ['admin-table', 'users'] });
+    },
+    onError: (err) => setActionError(err?.message || 'Не удалось обновить пользователя'),
   });
 
   const updateProduct = useMutation({
     mutationFn: ({ id, updates }) => updateProductAdmin(id, updates),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-table', 'products'] }),
+    onSuccess: () => {
+      setActionError('');
+      queryClient.invalidateQueries({ queryKey: ['admin-table', 'products'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['featured-products'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['fish-types'] });
+    },
+    onError: (err) => setActionError(err?.message || 'Не удалось обновить товар'),
   });
 
   const updatePromotion = useMutation({
     mutationFn: ({ id, updates }) => updatePromotionAdmin(id, updates),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-table', 'promotions'] }),
+    onSuccess: () => {
+      setActionError('');
+      queryClient.invalidateQueries({ queryKey: ['admin-table', 'promotions'] });
+      queryClient.invalidateQueries({ queryKey: ['promotions'] });
+    },
+    onError: (err) => setActionError(err?.message || 'Не удалось обновить акцию'),
   });
 
   const deletePromotion = useMutation({
     mutationFn: (id) => deletePromotionAdmin(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-table', 'promotions'] }),
+    onSuccess: () => {
+      setActionError('');
+      queryClient.invalidateQueries({ queryKey: ['admin-table', 'promotions'] });
+      queryClient.invalidateQueries({ queryKey: ['promotions'] });
+    },
+    onError: (err) => setActionError(err?.message || 'Не удалось удалить акцию'),
   });
 
-  if (isLoading) return <div className="container admin-loading">Загрузка…</div>;
+  if (isLoading) {
+    return (
+      <div className="container">
+        <Spinner text="Загрузка таблицы..." />
+      </div>
+    );
+  }
 
   return (
     <div className="container">
       <div className="admin-header">
-        <h1>Управление таблицами</h1>
+        <h1 className="page-header">Управление таблицами</h1>
         <p className="admin-hint">
           Просмотр и редактирование данных Firestore. Выберите таблицу.
         </p>
+        {actionError && (
+          <p className="admin-create-product__error" style={{ marginTop: 8 }}>
+            {actionError}
+          </p>
+        )}
       </div>
 
       <div className="admin-tables-select">
         <label>
+          <Table2 size={18} />
           <span>Таблица:</span>
           <select value={table} onChange={(e) => setTable(e.target.value)}>
             {TABLE_OPTIONS.map((o) => (
@@ -103,6 +170,28 @@ export default function AdminTables() {
       </div>
 
       <div className="admin-table-section">
+        <div className="admin-table-search">
+          <label>
+            <Search size={16} />
+            <span>Поиск:</span>
+            <input
+              type="text"
+              value={tableSearch}
+              onChange={(e) => setTableSearch(e.target.value)}
+              placeholder={
+                table === 'orders'
+                  ? 'Номер заказа...'
+                  : table === 'products'
+                    ? 'Название товара...'
+                    : table === 'promotions'
+                      ? 'Название акции...'
+                      : 'Email или имя...'
+              }
+              className="admin-input"
+            />
+          </label>
+        </div>
+
         {table === 'products' && (
           <div className="admin-table-wrap">
             <table className="data-table">
@@ -121,19 +210,22 @@ export default function AdminTables() {
                   <tr key={r.id}>
                     <td>{r.name}</td>
                     <td>{(Number(r.price) || 0).toLocaleString('ru-RU')} ₽</td>
-                    <td>{r.discountPrice != null ? (Number(r.discountPrice)).toLocaleString('ru-RU') + ' ₽' : '—'}</td>
+                    <td>{r.discountPrice != null ? Number(r.discountPrice).toLocaleString('ru-RU') + ' ₽' : '—'}</td>
                     <td>{r.stockQuantity ?? 0}</td>
                     <td>{r.isAvailable ? 'Да' : 'Нет'}</td>
                     <td>
                       <button
                         type="button"
                         className="admin-btn admin-btn--sm"
-                        onClick={() => updateProduct.mutate({
-                          id: r.id,
-                          updates: { isAvailable: !r.isAvailable },
-                        })}
+                        onClick={() =>
+                          updateProduct.mutate({
+                            id: r.id,
+                            updates: { isAvailable: !r.isAvailable },
+                          })
+                        }
                         disabled={updateProduct.isPending}
                       >
+                        {r.isAvailable ? <EyeOff size={14} /> : <Eye size={14} />}
                         {r.isAvailable ? 'Скрыть' : 'Показать'}
                       </button>
                     </td>
@@ -146,18 +238,6 @@ export default function AdminTables() {
 
         {table === 'orders' && (
           <div className="admin-table-wrap">
-            <div className="admin-order-search">
-              <label>
-                <span>Поиск по номеру:</span>
-                <input
-                  type="text"
-                  value={orderSearch}
-                  onChange={(e) => setOrderSearch(e.target.value)}
-                  placeholder="Напр. ORD-20260313-ABCD"
-                  className="admin-input"
-                />
-              </label>
-            </div>
             <table className="data-table">
               <thead>
                 <tr>
@@ -177,10 +257,16 @@ export default function AdminTables() {
                     <td>
                       <select
                         value={r.status || 'Pending'}
-                        onChange={(e) => updateOrder.mutate({
-                          id: r.id,
-                          status: e.target.value,
-                        })}
+                        onChange={(e) => {
+                          const newStatus = e.target.value;
+                          if (newStatus === 'Cancelled' && r.status !== 'Cancelled') {
+                            if (!window.confirm('Отменить заказ? Это действие нельзя отменить.')) return;
+                          }
+                          if (newStatus === 'Delivered' && r.status !== 'Delivered') {
+                            if (!window.confirm('Подтвердить выполнение заказа? Будет начислена геймификация.')) return;
+                          }
+                          updateOrder.mutate({ id: r.id, status: newStatus });
+                        }}
                         disabled={updateOrder.isPending}
                         className="admin-select-inline"
                       >
@@ -231,6 +317,7 @@ export default function AdminTables() {
                         }}
                         disabled={deletePromotion.isPending}
                       >
+                        <Trash2 size={14} />
                         Удалить
                       </button>
                     </td>
@@ -260,11 +347,17 @@ export default function AdminTables() {
                     <td>
                       <select
                         value={r.role || 'user'}
-                        onChange={(e) => updateUser.mutate({
-                          id: r.id,
-                          role: e.target.value,
-                        })}
-                        disabled={updateUser.isPending}
+                        onChange={(e) => {
+                          if (r.id === currentUser?.uid) {
+                            alert('Нельзя изменить свою собственную роль');
+                            return;
+                          }
+                          updateUser.mutate({
+                            id: r.id,
+                            role: e.target.value,
+                          });
+                        }}
+                        disabled={updateUser.isPending || r.id === currentUser?.uid}
                         className="admin-select-inline"
                       >
                         {USER_ROLES.map((s) => (
@@ -281,9 +374,7 @@ export default function AdminTables() {
         )}
       </div>
 
-      {(!rows || rows.length === 0) && (
-        <p className="admin-empty">Записей нет</p>
-      )}
+      {(!rows || rows.length === 0) && <p className="admin-empty">Записей нет</p>}
     </div>
   );
 }

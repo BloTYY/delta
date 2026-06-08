@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import './Login.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,6 +13,7 @@ export default function Login() {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -35,14 +37,20 @@ export default function Login() {
     e.preventDefault();
     setTouched({ email: true, password: true });
     setSubmitError('');
+    if (!isFormValid) {
+      addToast('Проверьте правильность заполнения полей', 'warning');
+      return;
+    }
     if (!isFormValid) return;
     setIsSubmitting(true);
     try {
       const result = await login(normalizedEmail, password);
       if (result.success) {
+        addToast('Добро пожаловать!', 'success');
         navigate('/');
       } else {
         setSubmitError(result.error);
+        addToast(result.error, 'error');
       }
     } finally {
       setIsSubmitting(false);
@@ -55,13 +63,12 @@ export default function Login() {
         <div className="login-form">
           <h1>Добро пожаловать</h1>
           <p className="login-subtitle">Войдите в аккаунт, чтобы видеть заказы и профиль.</p>
-          {submitError && <div className="error">{submitError}</div>}
           <form onSubmit={handleSubmit}>
-            <label>
-              <span>Email</span>
+            <div className="field">
               <input
+                id="login-email"
                 type="email"
-                placeholder="name@example.com"
+                placeholder=" "
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
@@ -69,13 +76,14 @@ export default function Login() {
                 maxLength={254}
                 required
               />
-              {touched.email && errors.email && <small className="field-error">{errors.email}</small>}
-            </label>
-            <label>
-              <span>Пароль</span>
+              <label htmlFor="login-email">Email</label>
+              {touched.email && errors.email && <div className="field__error">{errors.email}</div>}
+            </div>
+            <div className="field">
               <input
+                id="login-password"
                 type="password"
-                placeholder="Введите пароль"
+                placeholder=" "
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
@@ -84,8 +92,9 @@ export default function Login() {
                 minLength={6}
                 maxLength={128}
               />
-              {touched.password && errors.password && <small className="field-error">{errors.password}</small>}
-            </label>
+              <label htmlFor="login-password">Пароль</label>
+              {touched.password && errors.password && <div className="field__error">{errors.password}</div>}
+            </div>
             <p className="login-forgot">
               <Link to="/forgot-password">Забыли пароль?</Link>
             </p>

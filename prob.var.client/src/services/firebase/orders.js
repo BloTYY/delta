@@ -4,8 +4,10 @@ import {
   query,
   where,
   orderBy,
+  limit,
   getDocs,
   getDoc,
+  getCountFromServer,
   doc,
   writeBatch,
   setDoc,
@@ -28,9 +30,12 @@ export async function createOrder(userId, {
 
   let totalAmount = 0;
   const itemsWithPrices = [];
+  const stockUpdates = [];
   for (const it of items) {
-    const productSnap = await getDoc(doc(db, 'products', it.productId));
+    const productRef = doc(db, 'products', it.productId);
+    const productSnap = await getDoc(productRef);
     const product = productSnap.data();
+    const currentStock = product?.stockQuantity ?? 0;
     const price = Number(product?.price) || 0;
     const discountPrice = product?.discountPrice != null ? Number(product.discountPrice) : null;
     const unitPrice =
@@ -38,6 +43,11 @@ export async function createOrder(userId, {
         ? discountPrice
         : price;
     const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+
+    if (currentStock < qty) {
+      throw new Error(`Недостаточно товара "${product?.name ?? 'Неизвестный товар'}" на складе. Доступно: ${currentStock} шт.`);
+    }
+
     const totalPrice = Math.round(unitPrice * qty * 100) / 100;
     totalAmount += totalPrice;
     itemsWithPrices.push({
@@ -47,6 +57,7 @@ export async function createOrder(userId, {
       unitPrice,
       totalPrice,
     });
+    stockUpdates.push({ ref: productRef, newStock: Math.max(0, currentStock - qty) });
   }
   totalAmount = Math.round(totalAmount * 100) / 100;
 
@@ -55,6 +66,7 @@ export async function createOrder(userId, {
     orderNumber,
     userId,
     totalAmount,
+    itemsCount: itemsWithPrices.length,
     discountAmount: 0,
     status: 'Pending',
     paymentStatus: 'Pending',
@@ -86,30 +98,44 @@ export async function createOrder(userId, {
   });
   await batch.commit();
 
+  // Уменьшаем остатки на складе
+  const stockBatch = writeBatch(db);
+  stockUpdates.forEach(({ ref, newStock }) => {
+    stockBatch.update(ref, { stockQuantity: newStock });
+  });
+  await stockBatch.commit();
+
   return { orderId: orderRef.id, orderNumber };
 }
 
-export async function getOrdersByUser(userId) {
+export async function getOrdersByUser(userId, { page = 1, pageSize = 10 } = {}) {
   const q = query(
     collection(db, 'orders'),
     where('userId', '==', userId),
-    orderBy('createdAt', 'desc')
+    orderBy('createdAt', 'desc'),
+    limit(page * pageSize)
   );
   const snap = await getDocs(q);
-  const orders = [];
-  for (const d of snap.docs) {
-    const itemsSnap = await getDocs(collection(db, 'orders', d.id, 'items'));
-    const itemsCount = itemsSnap.size;
-    orders.push({
-      id: d.id,
-      ...d.data(),
-      itemsCount,
-      createdAt: ts(d.data().createdAt),
-      shippedAt: ts(d.data().shippedAt),
-      deliveredAt: ts(d.data().deliveredAt),
-    });
-  }
-  return orders;
+  const start = (page - 1) * pageSize;
+  const docs = snap.docs.slice(start, start + pageSize);
+
+  return docs.map((d) => ({
+    id: d.id,
+    ...d.data(),
+    itemsCount: d.data().itemsCount ?? 0,
+    createdAt: ts(d.data().createdAt),
+    shippedAt: ts(d.data().shippedAt),
+    deliveredAt: ts(d.data().deliveredAt),
+  }));
+}
+
+export async function getOrdersCountByUser(userId) {
+  const q = query(
+    collection(db, 'orders'),
+    where('userId', '==', userId)
+  );
+  const snap = await getCountFromServer(q);
+  return snap.data().count;
 }
 
 export async function getOrderById(orderId, userId, { isAdmin } = {}) {

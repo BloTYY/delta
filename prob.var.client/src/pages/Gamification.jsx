@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { Lock } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getUserProgress, getUserAchievements, getRewards } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './Gamification.css';
 
 export default function Gamification() {
-  const { user } = useAuth();
-  const { data: progress } = useQuery({
+  const { user, loading: authLoading } = useAuth();
+  const { data: progress, isLoading: progressLoading } = useQuery({
     queryKey: ['user-progress', user?.uid],
     queryFn: () => getUserProgress(user?.uid),
     enabled: !!user?.uid,
@@ -23,23 +25,49 @@ export default function Gamification() {
   const progressPercent = progress ? Math.min(progress.progressPercent || 0, 100) : 0;
   const pointsToNext = progress?.pointsToNextLevel ?? 100;
   const totalPoints = progress?.totalPoints ?? 0;
-  if (!user) {
+
+  if (authLoading) {
     return (
       <div className="gamification">
         <div className="container">
-          <h1>Рыбный квест</h1>
-          <p>Войдите в аккаунт, чтобы видеть прогресс и достижения.</p>
+          <h1 className="page-header">Рыбный квест</h1>
+          <Spinner text="Проверка авторизации..." />
         </div>
       </div>
     );
   }
-  if (progress === undefined) return <div className="loading">Загрузка...</div>;
+
+  if (!user) {
+    return (
+      <div className="gamification">
+        <div className="container">
+          <h1 className="page-header">Рыбный квест</h1>
+          <EmptyState
+            icon="alert"
+            title="Войдите в аккаунт"
+            description="Войдите в аккаунт, чтобы видеть прогресс и достижения."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (progressLoading) {
+    return (
+      <div className="gamification">
+        <div className="container">
+          <h1 className="page-header">Рыбный квест</h1>
+          <Spinner text="Загрузка прогресса..." />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="gamification">
       <div className="container">
-        <h1>Рыбный квест</h1>
-        
+        <h1 className="page-header">Рыбный квест</h1>
+
         <div className="progress-section">
           <h2>Ваш прогресс</h2>
           <div className="level-info">
@@ -71,21 +99,21 @@ export default function Gamification() {
           <h2>Достижения</h2>
           {achievements && achievements.length > 0 ? (
             <div className="achievements-grid">
-              {achievements.map(achievement => (
+              {achievements.map((achievement) => (
                 <div key={achievement.id} className="achievement-card">
                   {achievement.badgeImageUrl && (
-                    <img src={achievement.badgeImageUrl} alt={achievement.name} />
+                    <img decoding="async" src={achievement.badgeImageUrl} alt={achievement.name} loading="lazy" />
                   )}
                   <h3>{achievement.name}</h3>
                   <p>{achievement.description}</p>
                   <span className="unlocked-date">
-                    Получено: {new Date(achievement.unlockedAt).toLocaleDateString('ru-RU')}
+                    Получено: {achievement.unlockedAt ? new Date(achievement.unlockedAt).toLocaleDateString('ru-RU') : '—'}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p>У вас пока нет достижений</p>
+            <EmptyState icon="search" title="У вас пока нет достижений" description="Выполняйте заказы и участвуйте в активностях, чтобы получать достижения." />
           )}
         </div>
 
@@ -93,7 +121,7 @@ export default function Gamification() {
           <h2>Награды</h2>
           {rewards && rewards.length > 0 ? (
             <div className="rewards-grid">
-              {rewards.map(reward => (
+              {rewards.map((reward) => (
                 <div
                   key={reward.id}
                   className={`reward-card ${reward.canAfford ? 'available' : 'locked'}`}
@@ -107,17 +135,19 @@ export default function Gamification() {
                     )}
                   </div>
                   {(progress?.totalPoints ?? 0) < (reward.pointsRequired ?? 0) && (
-                    <div className="locked-overlay">Недостаточно баллов</div>
+                    <div className="reward-locked-badge">
+                      <Lock size={14} />
+                      Недостаточно баллов
+                    </div>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <p>Нет доступных наград</p>
+            <EmptyState icon="search" title="Нет доступных наград" description="Проверьте позже — награды обновляются регулярно." />
           )}
         </div>
       </div>
     </div>
   );
 }
-

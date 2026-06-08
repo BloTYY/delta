@@ -32,15 +32,6 @@
   gap: 0.65rem;
 }
 
-.order-detail .info-card {
-  text-align: center;
-  padding: 3rem 2rem;
-  background: var(--bg-primary);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  border: 1px solid rgba(0, 0, 0, 0.04);
-}
-
 .order-info-section {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -49,18 +40,14 @@
 }
 
 .order-info-section .info-card {
-  background: var(--bg-primary);
-  padding: 2rem;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  text-align: center;
 }
 
-.info-card h2 {
+.order-info-section .info-card h2 {
   margin-bottom: 1rem;
 }
 
-.info-card p {
+.order-info-section .info-card p {
   margin-bottom: 0.5rem;
 }
 
@@ -69,7 +56,7 @@
   padding: 2rem;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .order-tracking {
@@ -85,7 +72,7 @@
   padding: 1rem;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .order-tracking-empty {
@@ -110,6 +97,7 @@
   justify-content: space-between;
   padding: 1rem 0;
   border-bottom: 1px solid var(--border-color);
+  gap: 1rem;
 }
 
 .order-item:last-child {
@@ -122,10 +110,13 @@
 
 .item-quantity {
   margin: 0 1rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .item-price {
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .order-total {
@@ -134,5 +125,43 @@
   border-top: 2px solid var(--border-color);
   text-align: right;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .order-info-section {
+    grid-template-columns: 1fr;
+  }
+
+  .order-items {
+    padding: 1.25rem;
+  }
+
+  .order-item {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .item-quantity {
+    margin: 0;
+  }
+
+  .item-price {
+    text-align: center;
+  }
+
+  .order-total {
+    text-align: center;
+  }
+}
+
+/* ── Dark theme overrides ── */
+[data-theme="dark"] .order-paid-banner {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(99, 102, 241, 0.1));
+  border-color: rgba(56, 189, 248, 0.2);
+}
+
+[data-theme="dark"] .order-tracking-empty {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
 }

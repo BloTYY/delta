@@ -97,3 +97,13 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
+
+/* ── Dark theme overrides ── */
+[data-theme="dark"] .register-form {
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .register .error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+}

@@ -1,18 +1,26 @@
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { Loader2 } from 'lucide-react';
 import './AdminLayout.css';
-import NotFound from '../NotFound';
 
 export default function AdminLayout() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="admin-loading">
+        <Loader2 className="spin" size={32} />
+        <p>Проверка доступа…</p>
+      </div>
+    );
+  }
 
   if (!user) {
-    // Если не авторизован — трактуем как отсутствие страницы (без подсказок).
-    return <NotFound />;
+    return <Navigate to="/login" replace />;
   }
 
   if (user.role !== 'admin') {
-    return <NotFound />;
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -39,6 +47,13 @@ export default function AdminLayout() {
             >
               3. Карточки товаров
             </NavLink>
+            <NavLink
+              to="/admin/ugc-moderation"
+              className={({ isActive }) => `admin-tab ${isActive ? 'admin-tab--active' : ''}`}
+            >
+              4. Модерация галереи
+            </NavLink>
+
           </nav>
         </div>
       </div>

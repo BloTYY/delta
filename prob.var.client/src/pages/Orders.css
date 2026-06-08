@@ -9,13 +9,9 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
   color: var(--text-primary);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
-.empty-icon {
-  font-size: 5rem;
-  margin-bottom: 1rem;
-}
 
 .empty-orders h2 {
   margin-bottom: 0.5rem;
@@ -42,7 +38,7 @@
   text-decoration: none;
   color: inherit;
   transition: box-shadow 0.25s, transform 0.2s;
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
 }
 
 .order-card:hover {
@@ -111,4 +107,21 @@
 
 .track-link:hover {
   text-decoration: underline;
+}
+
+/* ── Dark theme overrides ── */
+[data-theme="dark"] .status-pending {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .status-confirmed {
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .status-shipped,
+[data-theme="dark"] .status-delivered {
+  background: rgba(74, 222, 128, 0.15);
+  color: #86efac;
 }

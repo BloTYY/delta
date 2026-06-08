@@ -8,7 +8,6 @@ const firebaseConfig = {
   apiKey: 'AIzaSyDQF4Gj2hkCvxXJafj4oLj_b54y2Q3GAz8',
   authDomain: 'delta-b16c5.firebaseapp.com',
   projectId: 'delta-b16c5',
-  // For Firebase Web SDK uploads, use the bucket name in appspot.com format.
   storageBucket: 'delta-b16c5.appspot.com',
   messagingSenderId: '133683424286',
   appId: '1:133683424286:web:d3b2d778d5ac77a954920f',
@@ -16,9 +15,14 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
 
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
+
+// Analytics только в production и не на localhost
+let analytics = null;
+if (import.meta.env.PROD && typeof window !== 'undefined' && !location.hostname.includes('localhost')) {
+  analytics = getAnalytics(app);
+}
 export { analytics };

@@ -29,7 +29,9 @@
 .production-icon {
   font-size: 2.75rem;
   margin-bottom: 1rem;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   filter: drop-shadow(0 4px 8px rgba(8, 145, 178, 0.15));
 }
 
@@ -37,7 +39,7 @@
   margin: 0 0 0.85rem;
   font-size: 1.35rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
@@ -82,7 +84,7 @@
   text-align: center;
   font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   margin-bottom: 1.75rem;
   color: var(--text-primary);
 }
@@ -97,7 +99,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  text-align: left;
+  text-align: center;
   padding: 1.5rem;
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(12px);
@@ -111,13 +113,17 @@
 .production-features .feature-icon {
   font-size: 1.75rem;
   margin-bottom: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
 }
 
 .production-features .feature-item h3 {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
@@ -133,4 +139,13 @@
   .production-types {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── Dark theme overrides ── */
+[data-theme="dark"] .production-card {
+  background: rgba(30, 41, 59, 0.82);
+}
+
+[data-theme="dark"] .production-features .feature-item {
+  background: rgba(30, 41, 59, 0.78);
 }

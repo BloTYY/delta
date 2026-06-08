@@ -1,8 +1,11 @@
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { getDeliveryTracking } from '../services/firebase';
+import { Spinner, EmptyState } from '../components/ui';
 import './DeliveryTracking.css';
-import CourierMap from '../components/CourierMap';
+
+const CourierMap = lazy(() => import('../components/CourierMap'));
 
 const TRACKING_STATUS_RU = {
   Pending: 'Ожидает передачи курьеру',
@@ -11,6 +14,18 @@ const TRACKING_STATUS_RU = {
   InTransit: 'В пути',
   Delivered: 'Доставлен',
 };
+
+function safeDateLabel(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('ru-RU');
+}
+
+function safeDateTimeLabel(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('ru-RU');
+}
 
 export default function DeliveryTracking() {
   const { orderId } = useParams();
@@ -22,16 +37,27 @@ export default function DeliveryTracking() {
     refetchIntervalInBackground: true,
   });
 
-  if (isLoading) return <div className="loading">Загрузка...</div>;
+  if (isLoading) {
+    return (
+      <div className="delivery-tracking">
+        <div className="container">
+          <h1 className="page-header">Отслеживание доставки</h1>
+          <Spinner text="Загрузка данных..." />
+        </div>
+      </div>
+    );
+  }
+
   if (!tracking) {
     return (
       <div className="delivery-tracking">
         <div className="container">
-          <div className="info-card">
-            <div className="empty-icon">📦</div>
-            <h2>Информация о доставке не найдена</h2>
-            <p>Проверьте номер отслеживания или обратитесь в службу поддержки.</p>
-          </div>
+          <h1 className="page-header">Отслеживание доставки</h1>
+          <EmptyState
+            icon="package"
+            title="Информация о доставке не найдена"
+            description="Проверьте номер отслеживания или обратитесь в службу поддержки."
+          />
         </div>
       </div>
     );
@@ -49,14 +75,13 @@ export default function DeliveryTracking() {
   const hasPickedUp =
     tracking.events?.some((ev) => ev.eventType === 'Taken' || ev.eventType === 'Shipped' || ev.eventType === 'InTransit') ?? false;
 
-  // Курьер показывается строго из таблицы couriers.
   const shouldShowCourier = hasLocation && hasPickedUp && !hasDelivered;
   const statusRu = TRACKING_STATUS_RU[tracking.orderStatus] || tracking.orderStatus;
 
   return (
     <div className="delivery-tracking">
       <div className="container">
-        <h1>Отслеживание доставки</h1>
+        <h1 className="page-header">Отслеживание доставки</h1>
         <div className="tracking-info">
           <div className="info-section">
             <h2>Номер отслеживания: {tracking.trackingNumber}</h2>
@@ -65,7 +90,7 @@ export default function DeliveryTracking() {
               <p><strong>Текущее местоположение:</strong> {tracking.courier.currentLocation}</p>
             )}
             {tracking.estimatedDeliveryDate && (
-              <p><strong>Ожидаемая доставка:</strong> {new Date(tracking.estimatedDeliveryDate).toLocaleDateString('ru-RU')}</p>
+              <p><strong>Ожидаемая доставка:</strong> {safeDateLabel(tracking.estimatedDeliveryDate)}</p>
             )}
             {shouldShowCourier && (
               <div className="map-link">
@@ -82,27 +107,29 @@ export default function DeliveryTracking() {
 
             <div className="tracking-map">
               {shouldShowCourier ? (
-                <CourierMap
-                  key={orderId}
-                  pickup={{
-                    ...tracking.pickup,
-                    title: 'Магазин',
-                    subtitle: 'Забор заказа',
-                  }}
-                  dropoff={{
-                    lat: tracking.deliveryCoords?.lat,
-                    lng: tracking.deliveryCoords?.lng,
-                    title: 'Доставка',
-                    subtitle: tracking.deliveryAddressLabel || undefined,
-                  }}
-                  dropoffGeocodeQuery={tracking.deliveryCoords ? '' : tracking.deliveryGeocodeQuery || ''}
-                  courier={{
-                    lat,
-                    lng,
-                    title: tracking.courier?.fullName ? `Курьер: ${tracking.courier.fullName}` : 'Курьер',
-                    subtitle: tracking.courier?.currentLocation || 'Текущее местоположение',
-                  }}
-                />
+                <Suspense fallback={<Spinner size="sm" text="Загрузка карты..." />}>
+                  <CourierMap
+                    key={orderId}
+                    pickup={{
+                      ...tracking.pickup,
+                      title: 'Магазин',
+                      subtitle: 'Забор заказа',
+                    }}
+                    dropoff={{
+                      lat: tracking.deliveryCoords?.lat,
+                      lng: tracking.deliveryCoords?.lng,
+                      title: 'Доставка',
+                      subtitle: tracking.deliveryAddressLabel || undefined,
+                    }}
+                    dropoffGeocodeQuery={tracking.deliveryCoords ? '' : tracking.deliveryGeocodeQuery || ''}
+                    courier={{
+                      lat,
+                      lng,
+                      title: tracking.courier?.fullName ? `Курьер: ${tracking.courier.fullName}` : 'Курьер',
+                      subtitle: tracking.courier?.currentLocation || 'Текущее местоположение',
+                    }}
+                  />
+                </Suspense>
               ) : (
                 <div className="tracking-map-empty">
                   {hasDelivered
@@ -121,7 +148,7 @@ export default function DeliveryTracking() {
                 {tracking.events.map((event, index) => (
                   <div key={index} className="event-item">
                     <div className="event-date">
-                      {new Date(event.eventDate).toLocaleString('ru-RU')}
+                      {safeDateTimeLabel(event.eventDate)}
                     </div>
                     <div className="event-description">{event.eventDescription}</div>
                     {event.location && (
@@ -137,4 +164,3 @@ export default function DeliveryTracking() {
     </div>
   );
 }
-

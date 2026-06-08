@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import './ResetPassword.css';
+import { CheckCircle } from 'lucide-react';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -68,7 +69,7 @@ export default function ResetPassword() {
       <div className="reset-password">
         <div className="container">
           <div className="reset-password-form reset-password-form--success">
-            <div className="reset-success-icon">✓</div>
+            <div className="reset-success-icon"><CheckCircle size={32} strokeWidth={2} /></div>
             <h1>Пароль изменён</h1>
             <p>Вы успешно установили новый пароль. Перенаправление на страницу входа...</p>
             <Link to="/login" className="btn-reset-primary">

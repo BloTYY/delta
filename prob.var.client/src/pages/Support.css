@@ -4,7 +4,7 @@
 
 .support-card {
   background: var(--bg-primary);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
   padding: 2rem 1.75rem;

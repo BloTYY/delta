@@ -106,3 +106,13 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
+
+/* ── Dark theme overrides ── */
+[data-theme="dark"] .login-form {
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .login .error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+}
